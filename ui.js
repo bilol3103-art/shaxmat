@@ -7,6 +7,7 @@
   'use strict';
 
   const STORAGE_KEY = 'aurelia_chess_settings_v1';
+  const GAME_STORAGE_KEY = 'aurelia_chess_game_v1';
   const FILES = global.ChessConstants.FILES;
 
   const DEFAULT_SETTINGS = {
@@ -161,6 +162,108 @@
     } catch (_) {}
   }
 
+  function clearSavedGame() {
+    try {
+      global.localStorage.removeItem(GAME_STORAGE_KEY);
+    } catch (_) {}
+  }
+
+  function saveGameState() {
+    try {
+      if (!state.gameStarted || state.gameOver || state.engine.history.length === 0) {
+        clearSavedGame();
+        return;
+      }
+      const payload = {
+        v: 1,
+        mode: state.mode,
+        difficulty: state.difficulty,
+        playerColorPref: state.playerColorPref,
+        humanColor: state.humanColor,
+        flipped: state.flipped,
+        elapsedSec: state.elapsedSec,
+        moves: state.engine.history.map((m) => m.uci),
+        updatedAt: Date.now()
+      };
+      global.localStorage.setItem(GAME_STORAGE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function syncMenuControls() {
+    document.querySelectorAll('.mode-card').forEach((c) => {
+      const selected = c.dataset.mode === state.mode;
+      c.classList.toggle('selected', selected);
+      c.setAttribute('aria-checked', selected ? 'true' : 'false');
+    });
+    el.menuAiOptions.classList.toggle('hidden', state.mode !== 'ai');
+
+    el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((b) => {
+      b.classList.toggle('selected', b.dataset.difficulty === state.difficulty);
+    });
+    el.menuColorGroup.querySelectorAll('.seg-btn').forEach((b) => {
+      b.classList.toggle('selected', b.dataset.color === state.playerColorPref);
+    });
+  }
+
+  function loadSavedGame() {
+    try {
+      const raw = global.localStorage.getItem(GAME_STORAGE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 1 || !Array.isArray(data.moves) || data.moves.length === 0) {
+        clearSavedGame();
+        return false;
+      }
+      const validModes = ['ai', 'pvp'];
+      const validDiffs = ['easy', 'medium', 'hard'];
+      const validColorPrefs = ['w', 'b', 'random'];
+      const validColors = ['w', 'b'];
+      if (
+        !validModes.includes(data.mode) ||
+        !validDiffs.includes(data.difficulty) ||
+        !validColorPrefs.includes(data.playerColorPref) ||
+        !validColors.includes(data.humanColor)
+      ) {
+        clearSavedGame();
+        return false;
+      }
+
+      const restored = new global.ChessEngine();
+      for (const uci of data.moves) {
+        if (typeof uci !== 'string' || !restored.moveUCI(uci)) {
+          clearSavedGame();
+          return false;
+        }
+      }
+
+      if (restored.getStatus().over) {
+        clearSavedGame();
+        return false;
+      }
+
+      state.engine = restored;
+      state.mode = data.mode;
+      state.difficulty = data.difficulty;
+      state.playerColorPref = data.playerColorPref;
+      state.humanColor = data.humanColor;
+      state.flipped = Boolean(data.flipped);
+      state.elapsedSec = Math.max(0, parseInt(data.elapsedSec, 10) || 0);
+      state.selected = null;
+      state.legalForSelected = [];
+      state.viewPly = null;
+      state.pendingPromotion = null;
+      state.gameStarted = true;
+      state.gameOver = false;
+      state.resultModalShown = false;
+
+      syncMenuControls();
+      return true;
+    } catch (_) {
+      clearSavedGame();
+      return false;
+    }
+  }
+
   function applySettings() {
     global.ChessAudio.setEnabled(state.settings.sound);
     global.ChessAudio.setVolume(state.settings.volume / 100);
@@ -279,6 +382,7 @@
     el.promoModal.classList.add('hidden');
     el.victoryModal.classList.add('hidden');
     el.btnShowResult.classList.add('hidden');
+    clearSavedGame();
 
     showGameScreen();
     startClock();
@@ -308,6 +412,7 @@
     el.promoModal.classList.add('hidden');
     el.victoryModal.classList.add('hidden');
     el.btnShowResult.classList.add('hidden');
+    clearSavedGame();
 
     startClock();
     renderAll();
@@ -775,12 +880,14 @@
       const status = state.engine.getStatus();
       if (status.over) {
         state.gameOver = true;
+        clearSavedGame();
         renderAll();
         if (!rec.isCheckmate && !rec.isStalemate) {
           global.ChessAudio.playDraw();
         }
         setTimeout(() => openVictoryModal(status), 520);
       } else {
+        saveGameState();
         renderAll();
         if (state.mode === 'ai' && state.engine.turn !== state.humanColor) {
           scheduleAIMove();
@@ -869,6 +976,7 @@
         state.selected = null;
         state.legalForSelected = [];
         state.gameOver = false;
+        saveGameState();
         renderAll();
         scheduleAIMove();
         return;
@@ -882,6 +990,7 @@
     state.viewPly = null;
     state.gameOver = false;
     state.resultModalShown = false;
+    saveGameState();
     renderAll();
     showToast('Move undone');
   }
@@ -1253,6 +1362,7 @@
       global.ChessAudio.unlock();
       global.ChessAudio.playClick();
       showGameScreen();
+      startClock();
       renderAll();
       if (state.mode === 'ai' && !state.gameOver && state.engine.turn !== state.humanColor) {
         scheduleAIMove();
@@ -1283,6 +1393,7 @@
     el.btnFlipBoard.addEventListener('click', () => {
       global.ChessAudio.playClick();
       state.flipped = !state.flipped;
+      saveGameState();
       renderBoard();
       renderPlayerBars();
     });
@@ -1395,6 +1506,13 @@
       showMenu();
     });
 
+    // Save elapsed clock before leaving or hiding tab
+    global.addEventListener('pagehide', saveGameState);
+    global.addEventListener('beforeunload', saveGameState);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveGameState();
+    });
+
     // Keyboard shortcuts
     global.addEventListener('keydown', (e) => {
       if (!el.gameScreen.classList.contains('active')) return;
@@ -1412,6 +1530,7 @@
         handleUndo();
       } else if (e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         state.flipped = !state.flipped;
+        saveGameState();
         renderBoard();
         renderPlayerBars();
       } else if (e.key === 'ArrowLeft') {
@@ -1427,6 +1546,8 @@
     cacheElements();
     applySettings();
     bindEvents();
+    const hasSaved = loadSavedGame();
+    el.btnMenuResume.classList.toggle('hidden', !hasSaved);
     renderAll();
   }
 
