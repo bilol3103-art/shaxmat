@@ -80,6 +80,8 @@
     resultModalShown: false,
     rewardApplied: false,
     lastReward: null,
+    profileBeforeReward: null,
+    victoryTimer: null,
     aiThinking: false,
     aiTimer: null,
     pendingPromotion: null, // { fromR, fromC, toR, toC }
@@ -364,6 +366,7 @@
 
   function applyMatchRewards(status) {
     if (state.rewardApplied) return state.lastReward;
+    state.profileBeforeReward = { ...state.profile };
     const beforeInfo = getLevelInfo(state.profile.xp);
     let coinDelta = 0;
     let xpGain = 0;
@@ -420,6 +423,25 @@
     state.lastReward = reward;
     renderProfileUI();
     return reward;
+  }
+
+  function revertMatchRewards() {
+    if (!state.rewardApplied) return;
+    if (state.profileBeforeReward) {
+      state.profile = { ...state.profileBeforeReward };
+      saveProfile();
+    }
+    state.profileBeforeReward = null;
+    state.rewardApplied = false;
+    state.lastReward = null;
+    renderProfileUI();
+  }
+
+  function cancelVictoryModal() {
+    if (state.victoryTimer) {
+      clearTimeout(state.victoryTimer);
+      state.victoryTimer = null;
+    }
   }
 
   function clearSavedGame() {
@@ -531,6 +553,7 @@
       state.resultModalShown = false;
       state.rewardApplied = false;
       state.lastReward = null;
+      state.profileBeforeReward = null;
 
       // Sync menu controls to match the saved game on initial load
       state.menuMode = data.mode;
@@ -650,6 +673,7 @@
   // ==================== SCREEN & MATCH FLOW ====================
   function showMenu() {
     cancelAI();
+    cancelVictoryModal();
     stopConfetti();
     el.promoModal.classList.add('hidden');
     el.victoryModal.classList.add('hidden');
@@ -667,6 +691,7 @@
 
   function startNewGame() {
     cancelAI();
+    cancelVictoryModal();
     stopConfetti();
     state.engine.reset();
     // Commit menu selections into active game state
@@ -683,6 +708,7 @@
     state.resultModalShown = false;
     state.rewardApplied = false;
     state.lastReward = null;
+    state.profileBeforeReward = null;
     state.elapsedSec = 0;
 
     if (state.mode === 'ai') {
@@ -717,6 +743,7 @@
   function restartMatch() {
     global.ChessAudio.playClick();
     cancelAI();
+    cancelVictoryModal();
     stopConfetti();
     state.engine.reset();
     state.selected = null;
@@ -727,6 +754,7 @@
     state.resultModalShown = false;
     state.rewardApplied = false;
     state.lastReward = null;
+    state.profileBeforeReward = null;
     state.elapsedSec = 0;
 
     el.promoModal.classList.add('hidden');
@@ -1206,7 +1234,13 @@
         if (!rec.isCheckmate && !rec.isStalemate) {
           global.ChessAudio.playDraw();
         }
-        setTimeout(() => openVictoryModal(status), 520);
+        cancelVictoryModal();
+        state.victoryTimer = setTimeout(() => {
+          state.victoryTimer = null;
+          if (state.gameOver) {
+            openVictoryModal(status);
+          }
+        }, 520);
       } else {
         saveGameState();
         renderAll();
@@ -1278,10 +1312,16 @@
     if (state.engine.history.length === 0 || state.aiThinking) return;
     global.ChessAudio.playClick();
     cancelAI();
+    cancelVictoryModal();
     stopConfetti();
     el.victoryModal.classList.add('hidden');
     el.promoModal.classList.add('hidden');
     el.btnShowResult.classList.add('hidden');
+
+    const wasFinished = state.gameOver || state.rewardApplied;
+    if (wasFinished) {
+      revertMatchRewards();
+    }
 
     if (state.mode === 'ai') {
       // Undo back to human's turn so the player doesn't just watch the AI replay
