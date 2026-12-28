@@ -8,20 +8,65 @@
 
   const STORAGE_KEY = 'aurelia_chess_settings_v1';
   const GAME_STORAGE_KEY = 'aurelia_chess_game_v1';
+  const PROFILE_STORAGE_KEY = 'aurelia_chess_profile_v1';
   const FILES = global.ChessConstants.FILES;
 
   const DEFAULT_SETTINGS = {
+    appearance: 'light', // 'light' | 'dark'
     sound: true,
     volume: 75,
     hints: true,
     coords: true,
     animations: true,
     autoQueen: false,
-    boardTheme: 'obsidian'
+    boardTheme: 'walnut'
+  };
+
+  const DEFAULT_PROFILE = {
+    v: 1,
+    coins: 100,
+    xp: 0,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    streak: 0,
+    bestStreak: 0
+  };
+
+  const LEVELS = [
+    { level: 1, title: 'Novice', minXp: 0 },
+    { level: 2, title: 'Pawn', minXp: 100 },
+    { level: 3, title: 'Apprentice', minXp: 240 },
+    { level: 4, title: 'Knight', minXp: 420 },
+    { level: 5, title: 'Bishop', minXp: 650 },
+    { level: 6, title: 'Rook', minXp: 950 },
+    { level: 7, title: 'Tactician', minXp: 1320 },
+    { level: 8, title: 'Strategist', minXp: 1780 },
+    { level: 9, title: 'Master', minXp: 2350 },
+    { level: 10, title: 'Grandmaster', minXp: 3050 }
+  ];
+
+  const COIN_REWARDS = {
+    ai: {
+      easy: { win: 30, loss: -10, draw: 10, winXp: 60, lossXp: 15, drawXp: 30 },
+      medium: { win: 50, loss: -20, draw: 15, winXp: 100, lossXp: 20, drawXp: 45 },
+      hard: { win: 80, loss: -30, draw: 25, winXp: 160, lossXp: 25, drawXp: 65 }
+    },
+    pvp: {
+      win: 25,
+      draw: 10,
+      winXp: 40,
+      drawXp: 25
+    }
   };
 
   const state = {
     engine: new global.ChessEngine(),
+    // Menu selection (NEVER overwrites an active/saved match until Play Now is clicked)
+    menuMode: 'ai',
+    menuDifficulty: 'medium',
+    menuColorPref: 'w',
+    // Active match settings
     mode: 'ai',          // 'ai' | 'pvp'
     difficulty: 'medium', // 'easy' | 'medium' | 'hard'
     playerColorPref: 'w', // 'w' | 'b' | 'random'
@@ -33,10 +78,13 @@
     gameStarted: false,
     gameOver: false,
     resultModalShown: false,
+    rewardApplied: false,
+    lastReward: null,
     aiThinking: false,
     aiTimer: null,
     pendingPromotion: null, // { fromR, fromC, toR, toC }
     settings: loadSettings(),
+    profile: loadProfile(),
     // Timer
     elapsedSec: 0,
     clockInterval: null,
@@ -58,13 +106,24 @@
     el.gameScreen = $('game-screen');
     el.btnMenuPlay = $('btn-menu-play');
     el.btnMenuResume = $('btn-menu-resume');
+    el.btnMenuResumeTitle = $('btn-menu-resume-title');
+    el.btnMenuResumeMeta = $('btn-menu-resume-meta');
+    el.btnMenuLevels = $('btn-menu-levels');
+    el.btnOpenLevels = $('btn-open-levels');
     el.btnMenuSettings = $('btn-menu-settings');
     el.menuAiOptions = $('menu-ai-options');
     el.menuDiffGroup = $('menu-difficulty-group');
     el.menuColorGroup = $('menu-color-group');
+    el.menuLevelNum = $('menu-level-num');
+    el.menuLevelTitle = $('menu-level-title');
+    el.menuXpText = $('menu-xp-text');
+    el.menuXpBar = $('menu-xp-bar');
+    el.menuCoinVal = $('menu-coin-val');
 
     el.btnBackMenu = $('btn-back-menu');
     el.headerModePill = $('header-mode-pill');
+    el.headerLevelVal = $('header-level-val');
+    el.headerCoinVal = $('header-coin-val');
     el.turnIndicator = $('turn-indicator');
     el.turnText = $('turn-text');
     el.btnSoundToggle = $('btn-sound-toggle');
@@ -121,6 +180,7 @@
     el.settingsModal = $('settings-modal');
     el.btnCloseSettings = $('btn-close-settings');
     el.btnSettingsDone = $('btn-settings-done');
+    el.optAppearance = $('opt-appearance');
     el.optSound = $('opt-sound');
     el.optVolume = $('opt-volume');
     el.optVolumeVal = $('opt-volume-val');
@@ -130,11 +190,26 @@
     el.optAutoQueen = $('opt-autoqueen');
     el.optBoardTheme = $('opt-board-theme');
 
+    el.levelsModal = $('levels-modal');
+    el.btnCloseLevels = $('btn-close-levels');
+    el.btnLevelsDone = $('btn-levels-done');
+    el.lvlModalLevel = $('lvl-modal-level');
+    el.lvlModalRank = $('lvl-modal-rank');
+    el.lvlModalCoins = $('lvl-modal-coins');
+    el.lvlModalRecord = $('lvl-modal-record');
+    el.levelsList = $('levels-list');
+
     el.victoryModal = $('victory-modal');
     el.victoryEmblem = $('victory-emblem');
     el.victoryEyebrow = $('victory-eyebrow');
     el.victoryTitle = $('victory-title');
     el.victorySubtitle = $('victory-subtitle');
+    el.rewardLevelup = $('reward-levelup');
+    el.rewardCoinsChip = $('reward-coins-chip');
+    el.rewardXpChip = $('reward-xp-chip');
+    el.victoryLevelLabel = $('victory-level-label');
+    el.victoryXpBar = $('victory-xp-bar');
+    el.victoryXpText = $('victory-xp-text');
     el.statMoves = $('stat-moves');
     el.statCaptures = $('stat-captures');
     el.statTime = $('stat-time');
@@ -150,7 +225,12 @@
     try {
       const raw = global.localStorage.getItem(STORAGE_KEY);
       if (!raw) return { ...DEFAULT_SETTINGS };
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      const parsed = JSON.parse(raw);
+      const merged = { ...DEFAULT_SETTINGS, ...parsed };
+      if (merged.appearance !== 'light' && merged.appearance !== 'dark') {
+        merged.appearance = 'light';
+      }
+      return merged;
     } catch (_) {
       return { ...DEFAULT_SETTINGS };
     }
@@ -160,6 +240,186 @@
     try {
       global.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.settings));
     } catch (_) {}
+  }
+
+  function loadProfile() {
+    try {
+      const raw = global.localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (!raw) return { ...DEFAULT_PROFILE };
+      const d = JSON.parse(raw);
+      return {
+        v: 1,
+        coins: Math.max(0, parseInt(d.coins, 10) || 0),
+        xp: Math.max(0, parseInt(d.xp, 10) || 0),
+        wins: Math.max(0, parseInt(d.wins, 10) || 0),
+        losses: Math.max(0, parseInt(d.losses, 10) || 0),
+        draws: Math.max(0, parseInt(d.draws, 10) || 0),
+        streak: Math.max(0, parseInt(d.streak, 10) || 0),
+        bestStreak: Math.max(0, parseInt(d.bestStreak, 10) || 0)
+      };
+    } catch (_) {
+      return { ...DEFAULT_PROFILE };
+    }
+  }
+
+  function saveProfile() {
+    try {
+      global.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(state.profile));
+    } catch (_) {}
+  }
+
+  function getLevelInfo(xp) {
+    const safeXp = Math.max(0, xp || 0);
+    let current = LEVELS[0];
+    for (let i = 0; i < LEVELS.length; i++) {
+      if (safeXp >= LEVELS[i].minXp) {
+        current = LEVELS[i];
+      }
+    }
+    if (current.level < LEVELS.length) {
+      const next = LEVELS[current.level];
+      const span = next.minXp - current.minXp;
+      const into = safeXp - current.minXp;
+      return {
+        level: current.level,
+        title: current.title,
+        minXp: current.minXp,
+        nextXp: next.minXp,
+        into,
+        span,
+        pct: Math.max(0, Math.min(100, Math.round((into / span) * 100))),
+        isMax: false
+      };
+    }
+    // Dynamic levels past Grandmaster (every +800 XP)
+    const extraXp = safeXp - current.minXp;
+    const extraLvls = Math.floor(extraXp / 800);
+    const level = current.level + extraLvls;
+    const minXp = current.minXp + extraLvls * 800;
+    const into = safeXp - minXp;
+    return {
+      level,
+      title: extraLvls > 0 ? 'Legend' : current.title,
+      minXp,
+      nextXp: minXp + 800,
+      into,
+      span: 800,
+      pct: Math.max(0, Math.min(100, Math.round((into / 800) * 100))),
+      isMax: false
+    };
+  }
+
+  function renderProfileUI() {
+    const info = getLevelInfo(state.profile.xp);
+    if (el.menuLevelNum) el.menuLevelNum.textContent = String(info.level);
+    if (el.menuLevelTitle) el.menuLevelTitle.textContent = info.title;
+    if (el.menuXpText) el.menuXpText.textContent = `${info.into} / ${info.span} XP`;
+    if (el.menuXpBar) el.menuXpBar.style.width = `${info.pct}%`;
+    if (el.menuCoinVal) el.menuCoinVal.textContent = String(state.profile.coins);
+
+    if (el.headerLevelVal) el.headerLevelVal.textContent = `Lv.${info.level}`;
+    if (el.headerCoinVal) el.headerCoinVal.textContent = String(state.profile.coins);
+  }
+
+  function renderLevelsModal() {
+    const info = getLevelInfo(state.profile.xp);
+    el.lvlModalLevel.textContent = `Lv. ${info.level}`;
+    el.lvlModalRank.textContent = info.title;
+    el.lvlModalCoins.textContent = String(state.profile.coins);
+    el.lvlModalRecord.textContent = `${state.profile.wins}-${state.profile.losses}-${state.profile.draws}`;
+
+    const frag = document.createDocumentFragment();
+    for (const lv of LEVELS) {
+      const row = document.createElement('div');
+      const isCurrent = info.level === lv.level;
+      const isReached = info.level > lv.level;
+      row.className = `level-row${isReached ? ' reached' : ''}${isCurrent ? ' current' : ''}`;
+
+      const badge = document.createElement('span');
+      badge.className = 'level-row-num';
+      badge.textContent = String(lv.level);
+
+      const meta = document.createElement('div');
+      meta.className = 'level-row-info';
+      const title = document.createElement('strong');
+      title.textContent = lv.title;
+      const req = document.createElement('span');
+      req.textContent = `${lv.minXp} XP`;
+      meta.appendChild(title);
+      meta.appendChild(req);
+
+      const status = document.createElement('span');
+      status.className = 'level-row-status';
+      status.textContent = isCurrent ? 'Current' : isReached ? 'Unlocked' : 'Locked';
+
+      row.appendChild(badge);
+      row.appendChild(meta);
+      row.appendChild(status);
+      frag.appendChild(row);
+    }
+
+    el.levelsList.innerHTML = '';
+    el.levelsList.appendChild(frag);
+  }
+
+  function applyMatchRewards(status) {
+    if (state.rewardApplied) return state.lastReward;
+    const beforeInfo = getLevelInfo(state.profile.xp);
+    let coinDelta = 0;
+    let xpGain = 0;
+
+    if (state.mode === 'ai') {
+      const table = COIN_REWARDS.ai[state.difficulty] || COIN_REWARDS.ai.medium;
+      if (status.result === 'draw') {
+        coinDelta = table.draw;
+        xpGain = table.drawXp;
+        state.profile.draws++;
+        state.profile.streak = 0;
+      } else if (status.winner === state.humanColor) {
+        coinDelta = table.win;
+        xpGain = table.winXp;
+        state.profile.wins++;
+        state.profile.streak++;
+        if (state.profile.streak > state.profile.bestStreak) {
+          state.profile.bestStreak = state.profile.streak;
+        }
+      } else {
+        coinDelta = table.loss; // negative
+        xpGain = table.lossXp;
+        state.profile.losses++;
+        state.profile.streak = 0;
+      }
+    } else {
+      if (status.result === 'draw') {
+        coinDelta = COIN_REWARDS.pvp.draw;
+        xpGain = COIN_REWARDS.pvp.drawXp;
+        state.profile.draws++;
+      } else {
+        coinDelta = COIN_REWARDS.pvp.win;
+        xpGain = COIN_REWARDS.pvp.winXp;
+        state.profile.wins++;
+      }
+    }
+
+    const oldCoins = state.profile.coins;
+    state.profile.coins = Math.max(0, oldCoins + coinDelta);
+    const actualCoinDelta = state.profile.coins - oldCoins;
+    state.profile.xp += xpGain;
+    saveProfile();
+
+    const afterInfo = getLevelInfo(state.profile.xp);
+    const reward = {
+      coinDelta: actualCoinDelta,
+      xpGain,
+      leveledUp: afterInfo.level > beforeInfo.level,
+      oldLevel: beforeInfo.level,
+      newLevel: afterInfo.level,
+      afterInfo
+    };
+    state.rewardApplied = true;
+    state.lastReward = reward;
+    renderProfileUI();
+    return reward;
   }
 
   function clearSavedGame() {
@@ -191,18 +451,32 @@
 
   function syncMenuControls() {
     document.querySelectorAll('.mode-card').forEach((c) => {
-      const selected = c.dataset.mode === state.mode;
+      const selected = c.dataset.mode === state.menuMode;
       c.classList.toggle('selected', selected);
       c.setAttribute('aria-checked', selected ? 'true' : 'false');
     });
-    el.menuAiOptions.classList.toggle('hidden', state.mode !== 'ai');
+    el.menuAiOptions.classList.toggle('hidden', state.menuMode !== 'ai');
 
     el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((b) => {
-      b.classList.toggle('selected', b.dataset.difficulty === state.difficulty);
+      b.classList.toggle('selected', b.dataset.difficulty === state.menuDifficulty);
     });
     el.menuColorGroup.querySelectorAll('.seg-btn').forEach((b) => {
-      b.classList.toggle('selected', b.dataset.color === state.playerColorPref);
+      b.classList.toggle('selected', b.dataset.color === state.menuColorPref);
     });
+  }
+
+  function updateResumeButton() {
+    const canResume = state.gameStarted && !state.gameOver && state.engine.history.length > 0;
+    el.btnMenuResume.classList.toggle('hidden', !canResume);
+    if (!canResume || !el.btnMenuResumeMeta) return;
+    const movesCount = Math.ceil(state.engine.history.length / 2);
+    if (state.mode === 'ai') {
+      const lvl = state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1);
+      const col = state.humanColor === 'w' ? 'White' : 'Black';
+      el.btnMenuResumeMeta.textContent = `vs AI · ${lvl} (${col}) · Move ${movesCount}`;
+    } else {
+      el.btnMenuResumeMeta.textContent = `Player vs Player · Move ${movesCount}`;
+    }
   }
 
   function loadSavedGame() {
@@ -255,7 +529,13 @@
       state.gameStarted = true;
       state.gameOver = false;
       state.resultModalShown = false;
+      state.rewardApplied = false;
+      state.lastReward = null;
 
+      // Sync menu controls to match the saved game on initial load
+      state.menuMode = data.mode;
+      state.menuDifficulty = data.difficulty;
+      state.menuColorPref = data.playerColorPref;
       syncMenuControls();
       return true;
     } catch (_) {
@@ -264,7 +544,31 @@
     }
   }
 
+  function resumeSavedGame() {
+    // Always restore strictly from saved match snapshot so menu selections never override it
+    const loadedFromStorage = loadSavedGame();
+    if (!loadedFromStorage && !(state.gameStarted && !state.gameOver)) {
+      updateResumeButton();
+      return;
+    }
+    showGameScreen();
+    startClock();
+    renderAll();
+    if (state.mode === 'ai' && !state.gameOver && state.engine.turn !== state.humanColor) {
+      scheduleAIMove();
+    }
+  }
+
   function applySettings() {
+    const isDark = state.settings.appearance === 'dark';
+    document.body.classList.toggle('theme-dark', isDark);
+    document.body.classList.toggle('theme-light', !isDark);
+
+    const themeMeta = document.querySelector?.('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDark ? '#0b0e14' : '#f5f0e6');
+    }
+
     global.ChessAudio.setEnabled(state.settings.sound);
     global.ChessAudio.setVolume(state.settings.volume / 100);
     document.body.setAttribute('data-board', state.settings.boardTheme);
@@ -273,6 +577,11 @@
     el.iconSoundOff.classList.toggle('hidden', state.settings.sound);
 
     // Sync settings modal inputs
+    if (el.optAppearance) {
+      el.optAppearance.querySelectorAll('.seg-btn').forEach((btn) => {
+        btn.classList.toggle('selected', btn.dataset.appearance === state.settings.appearance);
+      });
+    }
     el.optSound.checked = state.settings.sound;
     el.optVolume.value = state.settings.volume;
     el.optVolumeVal.textContent = `${state.settings.volume}%`;
@@ -344,9 +653,11 @@
     stopConfetti();
     el.promoModal.classList.add('hidden');
     el.victoryModal.classList.add('hidden');
+    el.levelsModal.classList.add('hidden');
     el.menuScreen.classList.add('active');
     el.gameScreen.classList.remove('active');
-    el.btnMenuResume.classList.toggle('hidden', !state.gameStarted);
+    renderProfileUI();
+    updateResumeButton();
   }
 
   function showGameScreen() {
@@ -358,6 +669,11 @@
     cancelAI();
     stopConfetti();
     state.engine.reset();
+    // Commit menu selections into active game state
+    state.mode = state.menuMode;
+    state.difficulty = state.menuDifficulty;
+    state.playerColorPref = state.menuColorPref;
+
     state.selected = null;
     state.legalForSelected = [];
     state.viewPly = null;
@@ -365,6 +681,8 @@
     state.gameStarted = true;
     state.gameOver = false;
     state.resultModalShown = false;
+    state.rewardApplied = false;
+    state.lastReward = null;
     state.elapsedSec = 0;
 
     if (state.mode === 'ai') {
@@ -407,6 +725,8 @@
     state.pendingPromotion = null;
     state.gameOver = false;
     state.resultModalShown = false;
+    state.rewardApplied = false;
+    state.lastReward = null;
     state.elapsedSec = 0;
 
     el.promoModal.classList.add('hidden');
@@ -880,6 +1200,7 @@
       const status = state.engine.getStatus();
       if (status.over) {
         state.gameOver = true;
+        applyMatchRewards(status);
         clearSavedGame();
         renderAll();
         if (!rec.isCheckmate && !rec.isStalemate) {
@@ -1202,10 +1523,37 @@
   function openVictoryModal(status) {
     const cap = state.engine.getCapturedInfo();
     const totalMoves = Math.ceil(state.engine.history.length / 2);
+    const reward = applyMatchRewards(status);
 
     el.statMoves.textContent = String(totalMoves);
     el.statCaptures.textContent = String(cap.totalCaptures);
     el.statTime.textContent = formatTime(state.elapsedSec);
+
+    // Coins & XP display
+    if (el.rewardCoinsChip) {
+      const sign = reward.coinDelta > 0 ? '+' : '';
+      el.rewardCoinsChip.textContent = `${sign}${reward.coinDelta} Coins`;
+      el.rewardCoinsChip.classList.toggle('coin-gain', reward.coinDelta >= 0);
+      el.rewardCoinsChip.classList.toggle('coin-loss', reward.coinDelta < 0);
+    }
+    if (el.rewardXpChip) {
+      el.rewardXpChip.textContent = `+${reward.xpGain} XP`;
+    }
+    if (el.rewardLevelup) {
+      el.rewardLevelup.classList.toggle('hidden', !reward.leveledUp);
+      if (reward.leveledUp) {
+        el.rewardLevelup.textContent = `LEVEL UP! → Lv. ${reward.newLevel}`;
+      }
+    }
+    if (el.victoryLevelLabel) {
+      el.victoryLevelLabel.textContent = `Lv. ${reward.afterInfo.level} · ${reward.afterInfo.title}`;
+    }
+    if (el.victoryXpBar) {
+      el.victoryXpBar.style.width = `${reward.afterInfo.pct}%`;
+    }
+    if (el.victoryXpText) {
+      el.victoryXpText.textContent = `${reward.afterInfo.into} / ${reward.afterInfo.span}`;
+    }
 
     if (status.result === 'draw') {
       el.victoryEmblem.innerHTML = global.ChessPieces.getDrawSVG();
@@ -1314,7 +1662,7 @@
 
   // ==================== EVENT BINDINGS ====================
   function bindEvents() {
-    // Menu mode cards
+    // Menu mode cards (only update menuMode; never touch saved/active match)
     document.querySelectorAll('.mode-card').forEach((card) => {
       card.addEventListener('click', () => {
         global.ChessAudio.unlock();
@@ -1325,30 +1673,30 @@
         });
         card.classList.add('selected');
         card.setAttribute('aria-checked', 'true');
-        state.mode = card.dataset.mode;
-        el.menuAiOptions.classList.toggle('hidden', state.mode !== 'ai');
+        state.menuMode = card.dataset.mode;
+        el.menuAiOptions.classList.toggle('hidden', state.menuMode !== 'ai');
       });
     });
 
-    // Menu difficulty
+    // Menu difficulty (only update menuDifficulty)
     el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         global.ChessAudio.unlock();
         global.ChessAudio.playClick();
         el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('selected'));
         btn.classList.add('selected');
-        state.difficulty = btn.dataset.difficulty;
+        state.menuDifficulty = btn.dataset.difficulty;
       });
     });
 
-    // Menu color
+    // Menu color (only update menuColorPref)
     el.menuColorGroup.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         global.ChessAudio.unlock();
         global.ChessAudio.playClick();
         el.menuColorGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('selected'));
         btn.classList.add('selected');
-        state.playerColorPref = btn.dataset.color;
+        state.menuColorPref = btn.dataset.color;
       });
     });
 
@@ -1361,12 +1709,26 @@
     el.btnMenuResume.addEventListener('click', () => {
       global.ChessAudio.unlock();
       global.ChessAudio.playClick();
-      showGameScreen();
-      startClock();
-      renderAll();
-      if (state.mode === 'ai' && !state.gameOver && state.engine.turn !== state.humanColor) {
-        scheduleAIMove();
-      }
+      resumeSavedGame();
+    });
+
+    const openLevels = () => {
+      global.ChessAudio.unlock();
+      global.ChessAudio.playClick();
+      renderLevelsModal();
+      el.levelsModal.classList.remove('hidden');
+    };
+    el.btnMenuLevels.addEventListener('click', openLevels);
+    el.btnOpenLevels.addEventListener('click', openLevels);
+
+    const closeLevels = () => {
+      global.ChessAudio.playClick();
+      el.levelsModal.classList.add('hidden');
+    };
+    el.btnCloseLevels.addEventListener('click', closeLevels);
+    el.btnLevelsDone.addEventListener('click', closeLevels);
+    el.levelsModal.addEventListener('click', (e) => {
+      if (e.target === el.levelsModal) closeLevels();
     });
 
     el.btnMenuSettings.addEventListener('click', () => {
@@ -1457,6 +1819,17 @@
       if (e.target === el.settingsModal) closeSettings();
     });
 
+    if (el.optAppearance) {
+      el.optAppearance.querySelectorAll('.seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          global.ChessAudio.playClick();
+          state.settings.appearance = btn.dataset.appearance;
+          applySettings();
+          saveSettings();
+        });
+      });
+    }
+
     el.optSound.addEventListener('change', () => {
       state.settings.sound = el.optSound.checked;
       applySettings();
@@ -1519,6 +1892,8 @@
       if (e.key === 'Escape') {
         if (!el.settingsModal.classList.contains('hidden')) {
           el.settingsModal.classList.add('hidden');
+        } else if (!el.levelsModal.classList.contains('hidden')) {
+          el.levelsModal.classList.add('hidden');
         } else if (!el.promoModal.classList.contains('hidden')) {
           state.pendingPromotion = null;
           el.promoModal.classList.add('hidden');
@@ -1546,8 +1921,9 @@
     cacheElements();
     applySettings();
     bindEvents();
-    const hasSaved = loadSavedGame();
-    el.btnMenuResume.classList.toggle('hidden', !hasSaved);
+    renderProfileUI();
+    loadSavedGame();
+    updateResumeButton();
     renderAll();
   }
 

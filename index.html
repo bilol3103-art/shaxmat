@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d11" />
-  <meta name="description" content="Aurelia Chess — A premium dark and gold chess experience with full official rules, PvP and multi-level AI gameplay." />
-  <title>Aurelia Chess — Royal Obsidian Edition</title>
+  <meta name="theme-color" content="#f5f0e6" />
+  <meta name="description" content="Aurelia Chess — A premium royal ivory and gold chess experience with full official rules, levels, coins, PvP and multi-level AI gameplay." />
+  <title>Aurelia Chess — Royal Ivory Edition</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="theme-obsidian">
+<body class="theme-light" data-board="walnut">
   <!-- Ambient Background Layers -->
   <div class="ambient-bg" aria-hidden="true">
     <div class="ambient-orb orb-1"></div>
@@ -38,17 +38,38 @@
         </svg>
       </div>
 
-      <p class="brand-eyebrow">Royal Obsidian Edition</p>
+      <p class="brand-eyebrow">Royal Ivory Edition</p>
       <h1 class="brand-title">AURELIA CHESS</h1>
-      <p class="brand-subtitle">Timeless strategy crafted in obsidian &amp; gold.</p>
+      <p class="brand-subtitle">Timeless strategy crafted in ivory &amp; gold.</p>
+
+      <!-- Player Profile Strip: Level, XP & Coins -->
+      <div class="profile-strip" id="menu-profile-strip">
+        <button type="button" id="btn-open-levels" class="profile-level-btn" title="View Levels &amp; Rewards">
+          <span class="level-crest" id="menu-level-num">1</span>
+          <span class="level-meta">
+            <span class="level-title-row">
+              <strong id="menu-level-title">Novice</strong>
+              <span class="level-xp-text" id="menu-xp-text">0 / 100 XP</span>
+            </span>
+            <span class="xp-bar-track">
+              <span class="xp-bar-fill" id="menu-xp-bar" style="width: 0%"></span>
+            </span>
+          </span>
+        </button>
+        <div class="coin-pill" id="menu-coin-pill" title="Coins">
+          <span class="coin-icon" aria-hidden="true">●</span>
+          <span id="menu-coin-val">100</span>
+        </div>
+      </div>
 
       <div class="menu-primary-actions">
         <button id="btn-menu-play" class="btn btn-gold btn-lg">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
           <span>Play Now</span>
         </button>
-        <button id="btn-menu-resume" class="btn btn-outline-gold btn-lg hidden">
-          <span>Resume Current Game</span>
+        <button id="btn-menu-resume" class="btn btn-outline-gold btn-lg btn-resume hidden">
+          <span id="btn-menu-resume-title">Resume Current Game</span>
+          <span id="btn-menu-resume-meta" class="resume-meta"></span>
         </button>
       </div>
 
@@ -108,6 +129,17 @@
       </div>
 
       <div class="menu-footer-actions">
+        <button id="btn-menu-levels" class="btn btn-ghost">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+          <span>Levels</span>
+        </button>
         <button id="btn-menu-settings" class="btn btn-ghost">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
@@ -143,6 +175,11 @@
       </div>
 
       <div class="header-right">
+        <div class="header-stats-pill" title="Level &amp; Coins">
+          <span class="mini-lvl" id="header-level-val">Lv.1</span>
+          <span class="stats-divider"></span>
+          <span class="mini-coin"><i class="coin-dot" aria-hidden="true"></i><span id="header-coin-val">100</span></span>
+        </div>
         <button id="btn-sound-toggle" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
           <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -319,6 +356,17 @@
       </div>
 
       <div class="settings-body">
+        <div class="setting-block setting-block-border">
+          <div class="setting-label">
+            <strong>Appearance</strong>
+            <span>Switch between Light Ivory and Dark Obsidian</span>
+          </div>
+          <div class="segmented-control seg-two" id="opt-appearance">
+            <button type="button" class="seg-btn selected" data-appearance="light">Light</button>
+            <button type="button" class="seg-btn" data-appearance="dark">Dark</button>
+          </div>
+        </div>
+
         <div class="setting-row">
           <div class="setting-label">
             <strong>Sound Effects</strong>
@@ -422,6 +470,22 @@
       <h2 id="victory-title" class="victory-title">White Wins!</h2>
       <p id="victory-subtitle" class="victory-subtitle">A decisive victory on the board.</p>
 
+      <!-- Coins & XP Reward Strip -->
+      <div id="victory-rewards" class="victory-rewards">
+        <div id="reward-levelup" class="levelup-banner hidden">LEVEL UP!</div>
+        <div class="reward-chips">
+          <div id="reward-coins-chip" class="reward-chip coin-gain">+0 Coins</div>
+          <div id="reward-xp-chip" class="reward-chip xp-gain">+0 XP</div>
+        </div>
+        <div class="victory-progress">
+          <span class="vp-label" id="victory-level-label">Lv. 1 · Novice</span>
+          <span class="xp-bar-track">
+            <span class="xp-bar-fill" id="victory-xp-bar" style="width: 0%"></span>
+          </span>
+          <span class="vp-xp" id="victory-xp-text">0 / 100</span>
+        </div>
+      </div>
+
       <div class="victory-stats">
         <div class="stat-pill">
           <span class="stat-val" id="stat-moves">0</span>
@@ -447,11 +511,53 @@
     </div>
   </div>
 
-  <!-- ==================== CONFIRM RESTART / NEW MODAL ==================== -->
+  <!-- ==================== LEVELS & REWARDS MODAL ==================== -->
+  <div id="levels-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="levels-title">
+    <div class="modal-card glass-panel levels-card">
+      <div class="modal-header">
+        <h2 id="levels-title" class="modal-title">Levels &amp; Coins</h2>
+        <button id="btn-close-levels" class="icon-btn icon-btn-sm" aria-label="Close Levels">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="levels-summary">
+        <div class="summary-tile">
+          <span class="stat-val" id="lvl-modal-level">Lv. 1</span>
+          <span class="stat-lbl" id="lvl-modal-rank">Novice</span>
+        </div>
+        <div class="summary-tile">
+          <span class="stat-val" id="lvl-modal-coins">100</span>
+          <span class="stat-lbl">Coins</span>
+        </div>
+        <div class="summary-tile">
+          <span class="stat-val" id="lvl-modal-record">0-0-0</span>
+          <span class="stat-lbl">W-L-D</span>
+        </div>
+      </div>
+
+      <div class="reward-rules">
+        <div class="reward-rules-title">Match Coin Rewards (vs AI)</div>
+        <div class="reward-rules-grid">
+          <div class="rr-cell"><strong>Easy</strong><span class="rr-win">+30</span> / <span class="rr-loss">-10</span></div>
+          <div class="rr-cell"><strong>Medium</strong><span class="rr-win">+50</span> / <span class="rr-loss">-20</span></div>
+          <div class="rr-cell"><strong>Hard</strong><span class="rr-win">+80</span> / <span class="rr-loss">-30</span></div>
+        </div>
+      </div>
+
+      <div id="levels-list" class="levels-list"></div>
+
+      <div class="modal-footer">
+        <button id="btn-levels-done" class="btn btn-gold btn-full">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST ==================== -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- Scripts (classic tags for seamless file:// and http:// compatibility) -->
-    <script src="pieces.js"></script>
+  <script src="pieces.js"></script>
   <script src="audio.js"></script>
   <script src="engine.js"></script>
   <script src="ai.js"></script>
