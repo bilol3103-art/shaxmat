@@ -24,6 +24,10 @@
 
   const DEFAULT_PROFILE = {
     v: 1,
+    registered: false,
+    name: '',
+    nickname: '',
+    avatarId: 'classic-m',
     coins: 100,
     xp: 0,
     wins: 0,
@@ -32,6 +36,59 @@
     streak: 0,
     bestStreak: 0
   };
+
+  // 8 illustrated human portrait avatars (inline SVG — zero external links)
+  const AVATARS = [
+    {
+      id: 'classic-m',
+      label: 'Classic',
+      svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#efe4ce"/><path d="M16 80c2-16 12-24 24-24s22 8 24 24" fill="#2b3648"/><path d="M33 56l7 10 7-10" fill="#f7f2e8"/><path d="M38.5 64l1.5 16 1.5-16L40 60z" fill="#b88d1f"/><rect x="34" y="45" width="12" height="14" rx="5" fill="#e5b892"/><ellipse cx="40" cy="34" rx="14.5" ry="16.5" fill="#f0c7a4"/><path d="M25 32c0-11 7-18 15-18 9 0 15 6 15 18-2-6-6-10-14-10-8 0-13 3-16 10z" fill="#2b211a"/><path d="M25.5 29c-2 2-1.5 6 .5 7M54.5 29c2 2 1.5 6-.5 7" stroke="#e5b892" stroke-width="2" fill="none"/><circle cx="34.5" cy="34" r="1.8" fill="#2a221c"/><circle cx="45.5" cy="34" r="1.8" fill="#2a221c"/><path d="M31.5 29.5c2-1.5 4.5-1.5 6 0M42.5 29.5c2-1.5 4.5-1.5 6 0" stroke="#3b2c22" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M35.5 41.5c3 2.5 6 2.5 9 0" stroke="#a6684f" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`
+    },
+    {
+      id: 'classic-f',
+      label: 'Grace',
+      svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#f5e3df"/><path d="M21 36c0-14 8-22 19-22s19 8 19 22v18c0 6-6 9-19 9s-19-3-19-9z" fill="#3e261b"/><path d="M16 80c3-16 12-23 24-23s21 7 24 23" fill="#7d2e3d"/><rect x="34.5" y="45" width="11" height="14" rx="5" fill="#edc2a1"/><path d="M32 57c3 4 13 4 16 0" stroke="#f5dfa0" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="40" cy="35" rx="13.5" ry="15.5" fill="#f5cfb0"/><path d="M26.5 32c2-9 8-12 13.5-12s11.5 3 13.5 12c-3-4-7-6-13.5-6s-10.5 2-13.5 6z" fill="#3e261b"/><circle cx="26" cy="39" r="2" fill="#e6b83f"/><circle cx="54" cy="39" r="2" fill="#e6b83f"/><circle cx="34.5" cy="34.5" r="1.7" fill="#2c2119"/><circle cx="45.5" cy="34.5" r="1.7" fill="#2c2119"/><path d="M32 30.2c2-1.2 4-1.2 5.5 0M42.5 30.2c1.5-1.2 3.5-1.2 5.5 0" stroke="#4a2e20" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M36 42c2.8 2 5.2 2 8 0" stroke="#b9565a" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`
+    },
+    {
+      id: 'scholar-m',
+      label: 'Scholar',
+      svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#dfe8e1"/><path d="M16 80c2-15 11-23 24-23s22 8 24 23" fill="#2d4f43"/><rect x="33" y="52" width="14" height="9" rx="3" fill="#233d34"/><rect x="34.5" y="45" width="11" height="10" rx="4" fill="#dfae86"/><ellipse cx="40" cy="34" rx="14" ry="16" fill="#ecc29d"/><path d="M25.5 31c0-11 6.5-17 14.5-17 9 0 14.5 6 14.5 17-3-5-6.5-8-14.5-8-7.5 0-11.5 2.5-14.5 8z" fill="#3a322c"/><circle cx="34" cy="34.5" r="4.8" fill="none" stroke="#2c2620" stroke-width="1.8"/><circle cx="46" cy="34.5" r="4.8" fill="none" stroke="#2c2620" stroke-width="1.8"/><line x1="38.8" y1="34.5" x2="41.2" y2="34.5" stroke="#2c2620" stroke-width="1.8"/><circle cx="34" cy="34.5" r="1.5" fill="#2a221c"/><circle cx="46" cy="34.5" r="1.5" fill="#2a221c"/><path d="M36 42c2.5 1.8 5.5 1.8 8 0" stroke="#9d634a" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>`
+    },
+    {
+      id: 'artist-f',
+      label: 'Aria',
+      svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#e6e0f0"/><path d="M22 34c0-13 8-21 18-21s18 8 18 21v14c0 5-5 7-18 7s-18-2-18-7z" fill="#1e1b26"/><path d="M16 80c3-16 12-23 24-23s21 7 24 23" fill="#463e5d"/><path d="M34 57l6 9 6-9" fill="#fbf7f0"/><rect x="34.5" y="45" width="11" height="14" rx="5" fill="#d9a582"/><ellipse cx="40" cy="34.5" rx="13.5" ry="15.5" fill="#e7ba99"/><path d="M26 30c3-8 8.5-10 14-10s11 2 14 10c-4-3-8-4.5-14-4.5S30 27 26 30z" fill="#1e1b26"/><circle cx="34.2" cy="34.5" r="4.5" fill="none" stroke="#b88c24" stroke-width="1.6"/><circle cx="45.8" cy="34.5" r="4.5" fill="none" stroke="#b88c24" stroke-width="1.6"/><line x1="38.7" y1="34.5" x2="41.3" y2="34.5" stroke="#b88c24" stroke-width="1.6"/><circle cx="34.2" cy="34.5" r="1.5" fill="#231d19"/><circle cx="45.8" cy="34.5" r="1.5" fill="#231d19"/><path d="M36 42.5c2.5 1.8 5.5 1.8 8 0" stroke="#a65258" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`
+    },
+    {
+      id: 'beard-m',
+      label: 'Master',
+      svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#dce5ee"/><path d="M14 80c3-16 13-24 26-24s23 8 26 24" fill="#263140"/><path d="M31 57l9 12 9-12" fill="#d4af37"/><path d="M34 57l6 8 6-8" fill="#f7f4ee"/><rect x="34" y="45" width="12" height="14" rx="5" fill="#c99570"/><ellipse cx="40" cy="34" rx="14.5" ry="16" fill="#d9a884"/><path d="M25.5 32c0-11 6.5-17.5 14.5-17.5s14.5 6.5 14.5 17.5c-2.5-6-6-9-14.5-9s-12 3-14.5 9z" fill="#3b322b"/><path d="M26 36c0 9 5.5 15 14 15s14-6 14-15c-3 4-6 6-14 6s-11-2-14-6z" fill="#3b322b"/><circle cx="34.5" cy="33.5" r="1.7" fill="#241c17"/><circle cx="45.5" cy="33.5" r="1.7" fill="#241c17"/><path d="M31.5 29.5c2-1.5 4.2-1.5 6 0M42.5 29.5c1.8-1.5 4-1.5 6 0" stroke="#3b322b" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M36 42c2.5 1.8 5.5 1.8 8 0" stroke="#d9a884" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`
+    },
+    {
+      id: 'curly-f',
+      label: 'Luna',
+      svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#f7e7d4"/><g fill="#2d1e15"><circle cx="24" cy="28" r="9"/><circle cx="56" cy="28" r="9"/><circle cx="21" cy="38" r="8"/><circle cx="59" cy="38" r="8"/><circle cx="30" cy="19" r="9"/><circle cx="50" cy="19" r="9"/><circle cx="40" cy="16" r="9"/></g><path d="M16 80c3-16 12-23 24-23s21 7 24 23" fill="#b66a2e"/><rect x="34.5" y="45" width="11" height="14" rx="5" fill="#9c6644"/><circle cx="40" cy="63" r="3" fill="#f2cf66"/><ellipse cx="40" cy="35" rx="13.5" ry="15" fill="#b57a52"/><circle cx="34.5" cy="34.5" r="1.7" fill="#1e140f"/><circle cx="45.5" cy="34.5" r="1.7" fill="#1e140f"/><path d="M31.5 30c2-1.2 4-1.2 5.5 0M43 30c1.5-1.2 3.5-1.2 5.5 0" stroke="#2d1e15" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M35.5 41.5c3 3 6 3 9 0" stroke="#f7e2d0" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`
+    },
+    {
+      id: 'cap-m',
+      label: 'Leo',
+      svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#dff0ea"/><path d="M15 80c3-15 12-23 25-23s22 8 25 23" fill="#3a6b8a"/><path d="M34 57l6 8 6-8" fill="#f4efe5"/><rect x="34.5" y="45" width="11" height="14" rx="5" fill="#e6b993"/><ellipse cx="40" cy="35" rx="14" ry="15.5" fill="#f2caa6"/><path d="M25 29c0-10 7-16 15-16 8.5 0 15 6 15 16H25z" fill="#22384a"/><path d="M25 28h32c2 0 3 2 1 3H25z" fill="#182936"/><circle cx="34.5" cy="36" r="1.7" fill="#231c16"/><circle cx="45.5" cy="36" r="1.7" fill="#231c16"/><path d="M32 32c2-1 4-1 5.5 0M42.5 32c1.5-1 3.5-1 5.5 0" stroke="#473326" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M35.5 42.5c3 2.5 6 2.5 9 0" stroke="#a6644c" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`
+    },
+    {
+      id: 'hijab-f',
+      label: 'Amira',
+      svg: `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#f3ebd3"/><path d="M18 80c2-19 10-30 22-30s20 11 22 30" fill="#8b6928"/><path d="M20 42c0-17 9-28 20-28s20 11 20 28c0 16-6 27-20 27S20 58 20 42z" fill="#c79e3c"/><path d="M22 50c4 8 10 12 18 12s14-4 18-12v14H22z" fill="#a88128"/><ellipse cx="40" cy="36" rx="12.8" ry="14.8" fill="#efd0b3"/><circle cx="40" cy="54" r="2.8" fill="#fff2b8" stroke="#7a5b14" stroke-width="1"/><circle cx="34.8" cy="35.5" r="1.6" fill="#2b2119"/><circle cx="45.2" cy="35.5" r="1.6" fill="#2b2119"/><path d="M32 31.2c2-1.2 4-1.2 5.4 0M42.6 31.2c1.4-1.2 3.4-1.2 5.4 0" stroke="#533726" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M36 42.5c2.6 2 5.4 2 8 0" stroke="#b66062" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`
+    }
+  ];
+
+  function getAvatarSVG(id) {
+    const found = AVATARS.find((a) => a.id === id) || AVATARS[0];
+    return found.svg;
+  }
+
+  function sanitizeNickname(raw) {
+    return String(raw || '').replace(/^@+/, '').replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 20);
+  }
 
   const LEVELS = [
     { level: 1, title: 'Novice', minXp: 0 },
@@ -87,6 +144,8 @@
     pendingPromotion: null, // { fromR, fromC, toR, toC }
     settings: loadSettings(),
     profile: loadProfile(),
+    authEditMode: false,
+    authSelectedAvatar: 'classic-m',
     // Timer
     elapsedSec: 0,
     clockInterval: null,
@@ -104,6 +163,18 @@
   }
 
   function cacheElements() {
+    el.authScreen = $('auth-screen');
+    el.authEyebrow = $('auth-eyebrow');
+    el.authTitle = $('auth-title');
+    el.authSubtitle = $('auth-subtitle');
+    el.authForm = $('auth-form');
+    el.avatarGrid = $('avatar-grid');
+    el.authName = $('auth-name');
+    el.authNick = $('auth-nick');
+    el.authError = $('auth-error');
+    el.btnAuthSubmit = $('btn-auth-submit');
+    el.btnAuthCancel = $('btn-auth-cancel');
+
     el.menuScreen = $('menu-screen');
     el.gameScreen = $('game-screen');
     el.btnMenuPlay = $('btn-menu-play');
@@ -112,10 +183,15 @@
     el.btnMenuResumeMeta = $('btn-menu-resume-meta');
     el.btnMenuLevels = $('btn-menu-levels');
     el.btnOpenLevels = $('btn-open-levels');
+    el.btnEditProfile = $('btn-edit-profile');
+    el.btnLvlEditProfile = $('btn-lvl-edit-profile');
     el.btnMenuSettings = $('btn-menu-settings');
     el.menuAiOptions = $('menu-ai-options');
     el.menuDiffGroup = $('menu-difficulty-group');
     el.menuColorGroup = $('menu-color-group');
+    el.menuPlayerAvatar = $('menu-player-avatar');
+    el.menuPlayerName = $('menu-player-name');
+    el.menuPlayerNick = $('menu-player-nick');
     el.menuLevelNum = $('menu-level-num');
     el.menuLevelTitle = $('menu-level-title');
     el.menuXpText = $('menu-xp-text');
@@ -195,6 +271,9 @@
     el.levelsModal = $('levels-modal');
     el.btnCloseLevels = $('btn-close-levels');
     el.btnLevelsDone = $('btn-levels-done');
+    el.lvlPlayerAvatar = $('lvl-player-avatar');
+    el.lvlPlayerName = $('lvl-player-name');
+    el.lvlPlayerNick = $('lvl-player-nick');
     el.lvlModalLevel = $('lvl-modal-level');
     el.lvlModalRank = $('lvl-modal-rank');
     el.lvlModalCoins = $('lvl-modal-coins');
@@ -249,8 +328,15 @@
       const raw = global.localStorage.getItem(PROFILE_STORAGE_KEY);
       if (!raw) return { ...DEFAULT_PROFILE };
       const d = JSON.parse(raw);
+      const name = typeof d.name === 'string' ? d.name.trim().slice(0, 24) : '';
+      const nickname = sanitizeNickname(d.nickname);
+      const avatarId = AVATARS.some((a) => a.id === d.avatarId) ? d.avatarId : 'classic-m';
       return {
         v: 1,
+        registered: Boolean(d.registered && name && nickname),
+        name,
+        nickname,
+        avatarId,
         coins: Math.max(0, parseInt(d.coins, 10) || 0),
         xp: Math.max(0, parseInt(d.xp, 10) || 0),
         wins: Math.max(0, parseInt(d.wins, 10) || 0),
@@ -313,6 +399,18 @@
 
   function renderProfileUI() {
     const info = getLevelInfo(state.profile.xp);
+    const displayName = state.profile.name || 'Player';
+    const displayNick = state.profile.nickname ? `@${state.profile.nickname}` : '@player';
+    const avatarSvg = getAvatarSVG(state.profile.avatarId);
+
+    if (el.menuPlayerAvatar) el.menuPlayerAvatar.innerHTML = avatarSvg;
+    if (el.menuPlayerName) el.menuPlayerName.textContent = displayName;
+    if (el.menuPlayerNick) el.menuPlayerNick.textContent = displayNick;
+
+    if (el.lvlPlayerAvatar) el.lvlPlayerAvatar.innerHTML = avatarSvg;
+    if (el.lvlPlayerName) el.lvlPlayerName.textContent = displayName;
+    if (el.lvlPlayerNick) el.lvlPlayerNick.textContent = displayNick;
+
     if (el.menuLevelNum) el.menuLevelNum.textContent = String(info.level);
     if (el.menuLevelTitle) el.menuLevelTitle.textContent = info.title;
     if (el.menuXpText) el.menuXpText.textContent = `${info.into} / ${info.span} XP`;
@@ -321,6 +419,105 @@
 
     if (el.headerLevelVal) el.headerLevelVal.textContent = `Lv.${info.level}`;
     if (el.headerCoinVal) el.headerCoinVal.textContent = String(state.profile.coins);
+  }
+
+  function renderAvatarPicker() {
+    if (!el.avatarGrid) return;
+    const frag = document.createDocumentFragment();
+    for (const av of AVATARS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isSelected = av.id === state.authSelectedAvatar;
+      btn.className = `avatar-choice${isSelected ? ' selected' : ''}`;
+      btn.dataset.avatar = av.id;
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+      btn.innerHTML = `<span class="avatar-choice-img">${av.svg}</span><span class="avatar-choice-name">${av.label}</span>`;
+      btn.addEventListener('click', () => {
+        global.ChessAudio.unlock();
+        global.ChessAudio.playClick();
+        state.authSelectedAvatar = av.id;
+        el.avatarGrid.querySelectorAll('.avatar-choice').forEach((node) => {
+          const active = node.dataset.avatar === av.id;
+          node.classList.toggle('selected', active);
+          node.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+      });
+      frag.appendChild(btn);
+    }
+    el.avatarGrid.innerHTML = '';
+    el.avatarGrid.appendChild(frag);
+  }
+
+  function openAuthScreen(isEdit = false) {
+    cancelAI();
+    cancelVictoryModal();
+    stopConfetti();
+    state.authEditMode = Boolean(isEdit);
+    state.authSelectedAvatar = state.profile.avatarId || 'classic-m';
+
+    el.authError.classList.add('hidden');
+    el.authName.value = state.profile.name || '';
+    el.authNick.value = state.profile.nickname || '';
+
+    if (isEdit) {
+      el.authEyebrow.textContent = 'Profil';
+      el.authTitle.textContent = 'Profilni tahrirlash';
+      el.authSubtitle.textContent = 'Ism, nik yoki profilingiz rasmini yangilang.';
+      el.btnAuthSubmit.textContent = 'Saqlash';
+      el.btnAuthCancel.classList.remove('hidden');
+    } else {
+      el.authEyebrow.textContent = 'Aurelia Chess';
+      el.authTitle.textContent = 'Kirish';
+      el.authSubtitle.textContent = 'O‘zingizga ism, nik va profil rasmini tanlang.';
+      el.btnAuthSubmit.textContent = 'Kirish';
+      el.btnAuthCancel.classList.add('hidden');
+    }
+
+    renderAvatarPicker();
+
+    el.levelsModal.classList.add('hidden');
+    el.settingsModal.classList.add('hidden');
+    el.menuScreen.classList.remove('active');
+    el.gameScreen.classList.remove('active');
+    el.authScreen.classList.add('active');
+  }
+
+  function handleAuthSubmit(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    global.ChessAudio.unlock();
+
+    const name = String(el.authName.value || '').trim().slice(0, 24);
+    const nick = sanitizeNickname(el.authNick.value);
+
+    if (name.length < 2) {
+      el.authError.textContent = 'Iltimos, kamida 2 ta harfdan iborat ism kiriting.';
+      el.authError.classList.remove('hidden');
+      global.ChessAudio.playIllegal();
+      return;
+    }
+    if (nick.length < 2) {
+      el.authError.textContent = 'Nik kamida 2 ta belgi (harf, raqam, _ yoki .) bo‘lishi kerak.';
+      el.authError.classList.remove('hidden');
+      global.ChessAudio.playIllegal();
+      return;
+    }
+
+    el.authError.classList.add('hidden');
+    global.ChessAudio.playClick();
+
+    state.profile.name = name;
+    state.profile.nickname = nick;
+    state.profile.avatarId = AVATARS.some((a) => a.id === state.authSelectedAvatar)
+      ? state.authSelectedAvatar
+      : 'classic-m';
+    state.profile.registered = true;
+    saveProfile();
+
+    el.authScreen.classList.remove('active');
+    showMenu();
+    renderAll();
+    showToast(state.authEditMode ? 'Profil saqlandi!' : `Xush kelibsiz, ${name}!`);
   }
 
   function renderLevelsModal() {
@@ -954,14 +1151,32 @@
       barEl.classList.toggle('active-turn', isActive);
       barEl.classList.toggle('in-check', inCheck);
 
-      avatarEl.innerHTML = global.ChessPieces.getPieceSVG(color + 'K');
+      const showHumanProfile = state.profile.registered && (
+        (state.mode === 'ai' && !isAI) ||
+        (state.mode === 'pvp' && isWhite)
+      );
+
+      if (showHumanProfile) {
+        avatarEl.classList.add('has-photo');
+        avatarEl.innerHTML = getAvatarSVG(state.profile.avatarId);
+      } else {
+        avatarEl.classList.remove('has-photo');
+        avatarEl.innerHTML = global.ChessPieces.getPieceSVG(color + 'K');
+      }
+
       if (state.mode === 'ai') {
         const lvl = state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1);
-        nameEl.textContent = isAI ? `Aurelia AI (${lvl})` : (isWhite ? 'White' : 'Black');
+        const humanLabel = state.profile.registered
+          ? `${state.profile.name} (@${state.profile.nickname})`
+          : (isWhite ? 'White' : 'Black');
+        nameEl.textContent = isAI ? `Aurelia AI (${lvl})` : humanLabel;
         badgeEl.textContent = isAI ? 'AI' : 'You';
         badgeEl.classList.remove('hidden');
       } else {
-        nameEl.textContent = isWhite ? 'White Player' : 'Black Player';
+        const p1Label = state.profile.registered
+          ? `${state.profile.name} (@${state.profile.nickname})`
+          : 'White Player';
+        nameEl.textContent = isWhite ? p1Label : 'Black Player';
         badgeEl.classList.add('hidden');
       }
 
@@ -1771,6 +1986,30 @@
       if (e.target === el.levelsModal) closeLevels();
     });
 
+    // Login / Profile Edit form bindings
+    if (el.authForm) {
+      el.authForm.addEventListener('submit', handleAuthSubmit);
+    }
+    if (el.btnAuthCancel) {
+      el.btnAuthCancel.addEventListener('click', () => {
+        global.ChessAudio.playClick();
+        el.authScreen.classList.remove('active');
+        showMenu();
+      });
+    }
+    if (el.btnEditProfile) {
+      el.btnEditProfile.addEventListener('click', () => {
+        global.ChessAudio.playClick();
+        openAuthScreen(true);
+      });
+    }
+    if (el.btnLvlEditProfile) {
+      el.btnLvlEditProfile.addEventListener('click', () => {
+        global.ChessAudio.playClick();
+        openAuthScreen(true);
+      });
+    }
+
     el.btnMenuSettings.addEventListener('click', () => {
       global.ChessAudio.unlock();
       global.ChessAudio.playClick();
@@ -1965,6 +2204,12 @@
     loadSavedGame();
     updateResumeButton();
     renderAll();
+
+    if (!state.profile.registered) {
+      openAuthScreen(false);
+    } else {
+      showMenu();
+    }
   }
 
   if (document.readyState === 'loading') {

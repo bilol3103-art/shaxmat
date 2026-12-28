@@ -19,8 +19,61 @@
   <!-- Confetti / Gold Particles Canvas for Victory -->
   <canvas id="victory-canvas" class="victory-canvas" aria-hidden="true"></canvas>
 
+  <!-- ==================== LOGIN / PROFILE SCREEN ==================== -->
+  <section id="auth-screen" class="screen auth-screen" aria-label="Profile Setup">
+    <div class="auth-card glass-panel">
+      <div class="brand-emblem auth-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="authGold" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FCE79F" />
+              <stop offset="45%" stop-color="#D4AF37" />
+              <stop offset="100%" stop-color="#8A6614" />
+            </linearGradient>
+          </defs>
+          <path d="M32 6V16M27 11H37" stroke="url(#authGold)" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M22 21C22 17.5 26 15.5 32 15.5C38 15.5 42 17.5 42 21C42 22.8 40.6 24.4 39.2 25.5L47 22C50.5 21 53.5 24 52 28.2L46.5 42.5H17.5L12 28.2C10.5 24 13.5 21 17 22L24.8 25.5C23.4 24.4 22 22.8 22 21Z" fill="url(#authGold)" fill-opacity="0.18" stroke="url(#authGold)" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M18 47.5H46L49 54H15L18 47.5Z" fill="url(#authGold)" fill-opacity="0.26" stroke="url(#authGold)" stroke-width="2.4" stroke-linejoin="round"/>
+          <circle cx="32" cy="31" r="3" fill="url(#authGold)"/>
+        </svg>
+      </div>
+
+      <p class="brand-eyebrow" id="auth-eyebrow">Aurelia Chess</p>
+      <h1 class="brand-title auth-title" id="auth-title">Kirish</h1>
+      <p class="brand-subtitle" id="auth-subtitle">O‘zingizga ism, nik va profil rasmini tanlang.</p>
+
+      <form id="auth-form" class="auth-form" novalidate>
+        <div class="auth-section">
+          <div class="menu-section-label">Profil rasmini tanlang</div>
+          <div id="avatar-grid" class="avatar-grid" role="radiogroup" aria-label="Avatar selection"></div>
+        </div>
+
+        <div class="auth-fields">
+          <label class="field-group">
+            <span class="field-label">Ism</span>
+            <input id="auth-name" class="auth-input" type="text" maxlength="24" placeholder="Masalan: Bilol" autocomplete="given-name" required />
+          </label>
+          <label class="field-group">
+            <span class="field-label">Nik (Nickname)</span>
+            <div class="input-with-prefix">
+              <span class="input-prefix" aria-hidden="true">@</span>
+              <input id="auth-nick" class="auth-input" type="text" maxlength="20" placeholder="bilol_chess" autocomplete="username" required />
+            </div>
+          </label>
+        </div>
+
+        <p id="auth-error" class="auth-error hidden" role="alert"></p>
+
+        <div class="auth-actions">
+          <button type="submit" id="btn-auth-submit" class="btn btn-gold btn-lg btn-full">Kirish</button>
+          <button type="button" id="btn-auth-cancel" class="btn btn-ghost btn-full hidden">Bekor qilish</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
   <!-- ==================== MAIN MENU SCREEN ==================== -->
-  <section id="menu-screen" class="screen menu-screen active" aria-label="Main Menu">
+  <section id="menu-screen" class="screen menu-screen" aria-label="Main Menu">
     <div class="menu-card glass-panel">
       <div class="brand-emblem" aria-hidden="true">
         <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -42,8 +95,29 @@
       <h1 class="brand-title">AURELIA CHESS</h1>
       <p class="brand-subtitle">Timeless strategy crafted in ivory &amp; gold.</p>
 
-      <!-- Player Profile Strip: Level, XP & Coins -->
-      <div class="profile-strip" id="menu-profile-strip">
+      <!-- Player Profile Strip: Avatar, Name/Nick, Level, XP & Coins -->
+      <div class="profile-card-box" id="menu-profile-strip">
+        <div class="profile-identity-row">
+          <div class="profile-identity">
+            <div class="profile-avatar-circle" id="menu-player-avatar" aria-hidden="true"></div>
+            <div class="profile-names">
+              <strong id="menu-player-name">Player</strong>
+              <span id="menu-player-nick">@player</span>
+            </div>
+          </div>
+          <div class="profile-top-right">
+            <div class="coin-pill" id="menu-coin-pill" title="Coins">
+              <span class="coin-icon" aria-hidden="true">●</span>
+              <span id="menu-coin-val">100</span>
+            </div>
+            <button type="button" id="btn-edit-profile" class="icon-btn icon-btn-sm" title="Profilni tahrirlash" aria-label="Edit profile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
         <button type="button" id="btn-open-levels" class="profile-level-btn" title="View Levels &amp; Rewards">
           <span class="level-crest" id="menu-level-num">1</span>
           <span class="level-meta">
@@ -56,10 +130,6 @@
             </span>
           </span>
         </button>
-        <div class="coin-pill" id="menu-coin-pill" title="Coins">
-          <span class="coin-icon" aria-hidden="true">●</span>
-          <span id="menu-coin-val">100</span>
-        </div>
       </div>
 
       <div class="menu-primary-actions">
@@ -519,6 +589,15 @@
         <button id="btn-close-levels" class="icon-btn icon-btn-sm" aria-label="Close Levels">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
+      </div>
+
+      <div class="levels-player-banner">
+        <div class="profile-avatar-circle" id="lvl-player-avatar" aria-hidden="true"></div>
+        <div class="profile-names">
+          <strong id="lvl-player-name">Player</strong>
+          <span id="lvl-player-nick">@player</span>
+        </div>
+        <button type="button" id="btn-lvl-edit-profile" class="btn btn-outline-gold btn-sm">Tahrirlash</button>
       </div>
 
       <div class="levels-summary">

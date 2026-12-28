@@ -2321,3 +2321,329 @@ button {
     --board-size: min(calc(100vw - 18px), 52dvh);
   }
 }
+
+/* ==================== LOGIN / PROFILE SCREEN ==================== */
+.auth-screen {
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 470px;
+  padding: 28px 26px 24px;
+  border-radius: var(--radius-xl);
+  text-align: center;
+  animation: fadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-300), transparent);
+  opacity: 0.75;
+}
+
+.auth-emblem {
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+}
+
+.auth-title {
+  font-size: clamp(1.7rem, 5vw, 2.15rem);
+}
+
+.auth-form {
+  margin-top: 18px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.avatar-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px 7px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 2px solid var(--border-subtle);
+  transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.avatar-choice:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold-border-strong);
+  background: var(--surface-hover);
+}
+
+.avatar-choice.selected {
+  border-color: var(--gold-300);
+  background: var(--gold-tint);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.25), 0 8px 18px rgba(168, 126, 22, 0.18);
+}
+
+.avatar-choice.selected::after {
+  content: '✓';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--on-gold);
+  background: var(--gold-btn-bg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.avatar-choice-img {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid rgba(168, 126, 22, 0.3);
+  background: #f5efe3;
+}
+
+.avatar-choice-img svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.avatar-choice-name {
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.avatar-choice.selected .avatar-choice-name {
+  color: var(--gold-pill-text);
+}
+
+.auth-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.auth-input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--surface-bar);
+  border: 1.5px solid var(--border-subtle);
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.auth-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.auth-input:focus {
+  border-color: var(--gold-300);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.22);
+}
+
+.input-with-prefix {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-prefix {
+  position: absolute;
+  left: 13px;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--gold-text);
+  pointer-events: none;
+}
+
+.input-with-prefix .auth-input {
+  padding-left: 30px;
+}
+
+.auth-error {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--danger);
+  background: var(--danger-bg);
+  border: 1px solid rgba(201, 55, 68, 0.28);
+  padding: 8px 12px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+/* ==================== PROFILE CARD IN MENU & LEVELS ==================== */
+.profile-card-box {
+  margin: 16px 0 4px;
+  padding: 11px 12px;
+  border-radius: 15px;
+  background: var(--surface-inset);
+  border: 1px solid var(--gold-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-identity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+}
+
+.profile-avatar-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--gold-300);
+  box-shadow: 0 3px 10px rgba(168, 126, 22, 0.2);
+  background: #f5efe3;
+  flex-shrink: 0;
+}
+
+.profile-avatar-circle svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.profile-names {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.profile-names strong {
+  font-size: 0.92rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-names span {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--gold-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.profile-card-box .profile-level-btn {
+  padding: 6px 8px;
+  background: var(--surface-bar);
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
+}
+
+.levels-player-banner {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--surface-inset);
+  border: 1px solid var(--gold-border);
+  margin-bottom: 12px;
+}
+
+.levels-player-banner .profile-names {
+  flex: 1;
+  text-align: left;
+}
+
+/* Player Bar Avatar with human portrait */
+.player-avatar.has-photo {
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--gold-300);
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 22px 16px 18px;
+  }
+
+  .avatar-grid {
+    gap: 7px;
+  }
+
+  .avatar-choice-img {
+    width: 48px;
+    height: 48px;
+  }
+}
