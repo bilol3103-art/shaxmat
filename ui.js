@@ -9,6 +9,7 @@
   const STORAGE_KEY = 'aurelia_chess_settings_v1';
   const GAME_STORAGE_KEY = 'aurelia_chess_game_v1';
   const PROFILE_STORAGE_KEY = 'aurelia_chess_profile_v1';
+  const OPPONENT_STORAGE_KEY = 'aurelia_chess_opponent_v1';
   const FILES = global.ChessConstants.FILES;
 
   const DEFAULT_SETTINGS = {
@@ -144,6 +145,8 @@
     pendingPromotion: null, // { fromR, fromC, toR, toC }
     settings: loadSettings(),
     profile: loadProfile(),
+    opponent: loadSavedOpponent(),
+    oppSelectedAvatar: 'beard-m',
     authEditMode: false,
     authSelectedAvatar: 'classic-m',
     // Timer
@@ -275,6 +278,15 @@
     el.lvlPlayerName = $('lvl-player-name');
     el.lvlPlayerNick = $('lvl-player-nick');
     el.lvlModalLevel = $('lvl-modal-level');
+
+    el.pvpOppModal = $('pvp-opponent-modal');
+    el.pvpOppForm = $('pvp-opp-form');
+    el.oppAvatarGrid = $('opp-avatar-grid');
+    el.oppName = $('opp-name');
+    el.oppError = $('opp-error');
+    el.btnOppStart = $('btn-opp-start');
+    el.btnOppCancel = $('btn-opp-cancel');
+    el.btnCloseOpp = $('btn-close-opp');
     el.lvlModalRank = $('lvl-modal-rank');
     el.lvlModalCoins = $('lvl-modal-coins');
     el.lvlModalRecord = $('lvl-modal-record');
@@ -354,6 +366,96 @@
     try {
       global.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(state.profile));
     } catch (_) {}
+  }
+
+  function loadSavedOpponent() {
+    try {
+      const raw = global.localStorage.getItem(OPPONENT_STORAGE_KEY);
+      if (!raw) return { name: '', avatarId: 'beard-m' };
+      const d = JSON.parse(raw);
+      return {
+        name: typeof d.name === 'string' ? d.name.trim().slice(0, 24) : '',
+        avatarId: AVATARS.some((a) => a.id === d.avatarId) ? d.avatarId : 'beard-m'
+      };
+    } catch (_) {
+      return { name: '', avatarId: 'beard-m' };
+    }
+  }
+
+  function saveOpponent() {
+    try {
+      global.localStorage.setItem(OPPONENT_STORAGE_KEY, JSON.stringify(state.opponent));
+    } catch (_) {}
+  }
+
+  function renderOppAvatarPicker() {
+    if (!el.oppAvatarGrid) return;
+    const frag = document.createDocumentFragment();
+    for (const av of AVATARS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isSelected = av.id === state.oppSelectedAvatar;
+      btn.className = `avatar-choice${isSelected ? ' selected' : ''}`;
+      btn.dataset.avatar = av.id;
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+      btn.innerHTML = `<span class="avatar-choice-img">${av.svg}</span><span class="avatar-choice-name">${av.label}</span>`;
+      btn.addEventListener('click', () => {
+        global.ChessAudio.unlock();
+        global.ChessAudio.playClick();
+        state.oppSelectedAvatar = av.id;
+        el.oppAvatarGrid.querySelectorAll('.avatar-choice').forEach((node) => {
+          const active = node.dataset.avatar === av.id;
+          node.classList.toggle('selected', active);
+          node.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+      });
+      frag.appendChild(btn);
+    }
+    el.oppAvatarGrid.innerHTML = '';
+    el.oppAvatarGrid.appendChild(frag);
+  }
+
+  function pickDefaultOppAvatar() {
+    if (state.opponent && state.opponent.avatarId && state.opponent.avatarId !== state.profile.avatarId) {
+      return state.opponent.avatarId;
+    }
+    const diff = AVATARS.find((a) => a.id !== state.profile.avatarId);
+    return diff ? diff.id : 'beard-m';
+  }
+
+  function openPvpOpponentModal() {
+    el.oppError.classList.add('hidden');
+    el.oppName.value = (state.opponent && state.opponent.name) || '';
+    state.oppSelectedAvatar = pickDefaultOppAvatar();
+    renderOppAvatarPicker();
+    el.pvpOppModal.classList.remove('hidden');
+  }
+
+  function handlePvpOpponentSubmit(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    global.ChessAudio.unlock();
+
+    const name = String(el.oppName.value || '').trim().slice(0, 24);
+    if (name.length < 2) {
+      el.oppError.textContent = 'Iltimos, kamida 2 ta harfdan iborat ism kiriting.';
+      el.oppError.classList.remove('hidden');
+      global.ChessAudio.playIllegal();
+      return;
+    }
+
+    el.oppError.classList.add('hidden');
+    global.ChessAudio.playClick();
+
+    state.opponent = {
+      name,
+      avatarId: AVATARS.some((a) => a.id === state.oppSelectedAvatar)
+        ? state.oppSelectedAvatar
+        : 'beard-m'
+    };
+    saveOpponent();
+    el.pvpOppModal.classList.add('hidden');
+    startNewGame();
   }
 
   function getLevelInfo(xp) {
@@ -661,6 +763,7 @@
         humanColor: state.humanColor,
         flipped: state.flipped,
         elapsedSec: state.elapsedSec,
+        opponent: state.mode === 'pvp' ? state.opponent : null,
         moves: state.engine.history.map((m) => m.uci),
         updatedAt: Date.now()
       };
@@ -694,7 +797,9 @@
       const col = state.humanColor === 'w' ? 'White' : 'Black';
       el.btnMenuResumeMeta.textContent = `vs AI · ${lvl} (${col}) · Move ${movesCount}`;
     } else {
-      el.btnMenuResumeMeta.textContent = `Player vs Player · Move ${movesCount}`;
+      const p1 = state.profile.registered ? state.profile.name : 'White';
+      const p2 = state.opponent && state.opponent.name ? state.opponent.name : 'Black';
+      el.btnMenuResumeMeta.textContent = `${p1} vs ${p2} · Move ${movesCount}`;
     }
   }
 
@@ -739,6 +844,12 @@
       state.difficulty = data.difficulty;
       state.playerColorPref = data.playerColorPref;
       state.humanColor = data.humanColor;
+      if (data.mode === 'pvp' && data.opponent && typeof data.opponent.name === 'string') {
+        state.opponent = {
+          name: data.opponent.name.trim().slice(0, 24),
+          avatarId: AVATARS.some((a) => a.id === data.opponent.avatarId) ? data.opponent.avatarId : 'beard-m'
+        };
+      }
       state.flipped = Boolean(data.flipped);
       state.elapsedSec = Math.max(0, parseInt(data.elapsedSec, 10) || 0);
       state.selected = null;
@@ -1155,10 +1266,14 @@
         (state.mode === 'ai' && !isAI) ||
         (state.mode === 'pvp' && isWhite)
       );
+      const showOpponentProfile = state.mode === 'pvp' && !isWhite && state.opponent && state.opponent.name;
 
       if (showHumanProfile) {
         avatarEl.classList.add('has-photo');
         avatarEl.innerHTML = getAvatarSVG(state.profile.avatarId);
+      } else if (showOpponentProfile) {
+        avatarEl.classList.add('has-photo');
+        avatarEl.innerHTML = getAvatarSVG(state.opponent.avatarId);
       } else {
         avatarEl.classList.remove('has-photo');
         avatarEl.innerHTML = global.ChessPieces.getPieceSVG(color + 'K');
@@ -1176,8 +1291,10 @@
         const p1Label = state.profile.registered
           ? `${state.profile.name} (@${state.profile.nickname})`
           : 'White Player';
-        nameEl.textContent = isWhite ? p1Label : 'Black Player';
-        badgeEl.classList.add('hidden');
+        const p2Label = (state.opponent && state.opponent.name) ? state.opponent.name : 'Black Player';
+        nameEl.textContent = isWhite ? p1Label : p2Label;
+        badgeEl.textContent = isWhite ? 'White' : 'Black';
+        badgeEl.classList.remove('hidden');
       }
 
       thinkingEl.classList.toggle('hidden', !(isAI && state.aiThinking));
@@ -1836,8 +1953,11 @@
         el.victoryTitle.textContent = 'Defeat';
         el.victorySubtitle.textContent = `Aurelia AI (${state.difficulty}) delivered checkmate.`;
       } else {
-        el.victoryTitle.textContent = `${winnerLabel} Wins!`;
-        el.victorySubtitle.textContent = `A masterful checkmate by ${winnerLabel}.`;
+        const winnerName = status.winner === 'w'
+          ? (state.profile.registered ? state.profile.name : 'White')
+          : ((state.opponent && state.opponent.name) ? state.opponent.name : 'Black');
+        el.victoryTitle.textContent = `${winnerName} Wins!`;
+        el.victorySubtitle.textContent = `A masterful checkmate by ${winnerName}.`;
       }
 
       if (!aiWon) {
@@ -1958,7 +2078,11 @@
     el.btnMenuPlay.addEventListener('click', () => {
       global.ChessAudio.unlock();
       global.ChessAudio.playClick();
-      startNewGame();
+      if (state.menuMode === 'pvp') {
+        openPvpOpponentModal();
+      } else {
+        startNewGame();
+      }
     });
 
     el.btnMenuResume.addEventListener('click', () => {
@@ -2007,6 +2131,22 @@
       el.btnLvlEditProfile.addEventListener('click', () => {
         global.ChessAudio.playClick();
         openAuthScreen(true);
+      });
+    }
+
+    // PvP Opponent setup modal bindings
+    if (el.pvpOppForm) {
+      el.pvpOppForm.addEventListener('submit', handlePvpOpponentSubmit);
+    }
+    const closeOppModal = () => {
+      global.ChessAudio.playClick();
+      el.pvpOppModal.classList.add('hidden');
+    };
+    if (el.btnOppCancel) el.btnOppCancel.addEventListener('click', closeOppModal);
+    if (el.btnCloseOpp) el.btnCloseOpp.addEventListener('click', closeOppModal);
+    if (el.pvpOppModal) {
+      el.pvpOppModal.addEventListener('click', (e) => {
+        if (e.target === el.pvpOppModal) closeOppModal();
       });
     }
 
@@ -2173,6 +2313,8 @@
           el.settingsModal.classList.add('hidden');
         } else if (!el.levelsModal.classList.contains('hidden')) {
           el.levelsModal.classList.add('hidden');
+        } else if (el.pvpOppModal && !el.pvpOppModal.classList.contains('hidden')) {
+          el.pvpOppModal.classList.add('hidden');
         } else if (!el.promoModal.classList.contains('hidden')) {
           state.pendingPromotion = null;
           el.promoModal.classList.add('hidden');

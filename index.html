@@ -632,6 +632,40 @@
     </div>
   </div>
 
+  <!-- ==================== PVP OPPONENT SETUP MODAL ==================== -->
+  <div id="pvp-opponent-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pvp-opp-title">
+    <div class="modal-card glass-panel pvp-opp-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="pvp-opp-title" class="modal-title">2-o‘yinchi (Qora)</h2>
+          <p class="modal-subtitle">Raqibingiz ismini kiriting va rasmini tanlang.</p>
+        </div>
+        <button id="btn-close-opp" class="icon-btn icon-btn-sm" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="pvp-opp-form" class="auth-form" novalidate>
+        <div class="auth-section">
+          <div class="menu-section-label">Raqib rasmini tanlang</div>
+          <div id="opp-avatar-grid" class="avatar-grid" role="radiogroup" aria-label="Opponent avatar selection"></div>
+        </div>
+
+        <label class="field-group">
+          <span class="field-label">2-o‘yinchi ismi</span>
+          <input id="opp-name" class="auth-input" type="text" maxlength="24" placeholder="Masalan: Aziz" required />
+        </label>
+
+        <p id="opp-error" class="auth-error hidden" role="alert"></p>
+
+        <div class="auth-actions">
+          <button type="submit" id="btn-opp-start" class="btn btn-gold btn-lg btn-full">O‘yinni boshlash</button>
+          <button type="button" id="btn-opp-cancel" class="btn btn-ghost btn-full">Bekor qilish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== TOAST ==================== -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
