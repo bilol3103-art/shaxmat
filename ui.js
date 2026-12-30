@@ -425,11 +425,16 @@
   }
 
   function openPvpOpponentModal() {
+    if (!el.pvpOppModal) {
+      startNewGame();
+      return;
+    }
     el.oppError.classList.add('hidden');
     el.oppName.value = (state.opponent && state.opponent.name) || '';
     state.oppSelectedAvatar = pickDefaultOppAvatar();
     renderOppAvatarPicker();
     el.pvpOppModal.classList.remove('hidden');
+    requestAnimationFrame(() => el.oppName?.focus());
   }
 
   function handlePvpOpponentSubmit(e) {
@@ -580,6 +585,7 @@
 
     el.levelsModal.classList.add('hidden');
     el.settingsModal.classList.add('hidden');
+    if (el.pvpOppModal) el.pvpOppModal.classList.add('hidden');
     el.menuScreen.classList.remove('active');
     el.gameScreen.classList.remove('active');
     el.authScreen.classList.add('active');
@@ -986,6 +992,7 @@
     el.promoModal.classList.add('hidden');
     el.victoryModal.classList.add('hidden');
     el.levelsModal.classList.add('hidden');
+    if (el.pvpOppModal) el.pvpOppModal.classList.add('hidden');
     el.menuScreen.classList.add('active');
     el.gameScreen.classList.remove('active');
     renderProfileUI();
@@ -2307,15 +2314,23 @@
 
     // Keyboard shortcuts
     global.addEventListener('keydown', (e) => {
-      if (!el.gameScreen.classList.contains('active')) return;
       if (e.key === 'Escape') {
         if (!el.settingsModal.classList.contains('hidden')) {
           el.settingsModal.classList.add('hidden');
-        } else if (!el.levelsModal.classList.contains('hidden')) {
+          return;
+        }
+        if (!el.levelsModal.classList.contains('hidden')) {
           el.levelsModal.classList.add('hidden');
-        } else if (el.pvpOppModal && !el.pvpOppModal.classList.contains('hidden')) {
+          return;
+        }
+        if (el.pvpOppModal && !el.pvpOppModal.classList.contains('hidden')) {
           el.pvpOppModal.classList.add('hidden');
-        } else if (!el.promoModal.classList.contains('hidden')) {
+          return;
+        }
+      }
+      if (!el.gameScreen.classList.contains('active')) return;
+      if (e.key === 'Escape') {
+        if (!el.promoModal.classList.contains('hidden')) {
           state.pendingPromotion = null;
           el.promoModal.classList.add('hidden');
         } else {
