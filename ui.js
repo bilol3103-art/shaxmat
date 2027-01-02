@@ -32,16 +32,139 @@
     avatarId: 'classic-m',
     coins: 100,
     xp: 0,
+    elo: 800,
+    trophies: 0,
     wins: 0,
     losses: 0,
     draws: 0,
     streak: 0,
     bestStreak: 0,
+    dailyStreak: 0,
+    lastDailyClaim: '',
+    dailyDate: '',
+    dailyGames: 0,
+    dailyWins: 0,
+    dailyPuzzles: 0,
+    claimedMissions: [],
+    unlockedArenas: ['walnut'],
     solvedPuzzles: [],
     achievements: [],
     beatMaster: false,
     pvpMatches: 0
   };
+
+  // Chess.com-style 8 League Tiers
+  const LEAGUES = [
+    { id: 'wood', name: 'Yog‘och', icon: '🪵', minTrophies: 0 },
+    { id: 'stone', name: 'Tosh', icon: '🪨', minTrophies: 30 },
+    { id: 'bronze', name: 'Bronza', icon: '🥉', minTrophies: 90 },
+    { id: 'silver', name: 'Kumush', icon: '🥈', minTrophies: 180 },
+    { id: 'crystal', name: 'Kristall', icon: '💎', minTrophies: 320 },
+    { id: 'elite', name: 'Elita', icon: '⚔️', minTrophies: 520 },
+    { id: 'champion', name: 'Chempion', icon: '👑', minTrophies: 800 },
+    { id: 'legend', name: 'Afsona', icon: '🌟', minTrophies: 1200 }
+  ];
+
+  // Realistic leaderboard rivals so the player climbs from #12 up to #1
+  const LEADERBOARD_RIVALS = [
+    { name: 'Dilshod Karimov', nick: 'dilshod_gm', avatarId: 'beard-m', trophies: 420, elo: 1620 },
+    { name: 'Nodira Yusupova', nick: 'nodira_q', avatarId: 'classic-f', trophies: 345, elo: 1510 },
+    { name: 'Amira GM', nick: 'amira_chess', avatarId: 'hijab-f', trophies: 290, elo: 1460 },
+    { name: 'Rustam Aliyev', nick: 'rustam_pro', avatarId: 'scholar-m', trophies: 225, elo: 1380 },
+    { name: 'Jasur Toshmatov', nick: 'jasur_k', avatarId: 'classic-m', trophies: 175, elo: 1290 },
+    { name: 'Madina Rahimova', nick: 'madina_b', avatarId: 'artist-f', trophies: 130, elo: 1180 },
+    { name: 'Malika Orifova', nick: 'malika_w', avatarId: 'curly-f', trophies: 92, elo: 1120 },
+    { name: 'Otabek Qodirov', nick: 'otabek_r', avatarId: 'cap-m', trophies: 62, elo: 1030 },
+    { name: 'Sardor Ismoilov', nick: 'sardor_uz', avatarId: 'classic-m', trophies: 38, elo: 940 },
+    { name: 'Shoxrux Tursunov', nick: 'shoxrux_99', avatarId: 'beard-m', trophies: 20, elo: 870 },
+    { name: 'Tim', nick: 'tim_beginner', avatarId: 'cap-m', trophies: 8, elo: 640 }
+  ];
+
+  // 7-day daily login gift calendar
+  const DAILY_GIFTS = [
+    { day: 1, icon: '🪙', label: '+20 ●', coins: 20, xp: 25, trophies: 0 },
+    { day: 2, icon: '✨', label: '+30 ●', coins: 30, xp: 35, trophies: 0 },
+    { day: 3, icon: '🏆', label: '+40 ● +10🏆', coins: 40, xp: 40, trophies: 10 },
+    { day: 4, icon: '🪙', label: '+50 ●', coins: 50, xp: 50, trophies: 0 },
+    { day: 5, icon: '🔥', label: '+65 ● +15🏆', coins: 65, xp: 60, trophies: 15 },
+    { day: 6, icon: '💎', label: '+85 ●', coins: 85, xp: 75, trophies: 0 },
+    { day: 7, icon: '🎁', label: '+150 ● +30🏆', coins: 150, xp: 120, trophies: 30 }
+  ];
+
+  const DAILY_MISSIONS = [
+    { id: 'm-play', title: '1 ta o‘yin o‘ynang', goal: 1, coins: 25, xp: 30, trophies: 5, getVal: (p) => p.dailyGames || 0 },
+    { id: 'm-win', title: '1 ta g‘alaba qozoning', goal: 1, coins: 35, xp: 40, trophies: 10, getVal: (p) => p.dailyWins || 0 },
+    { id: 'm-puzzle', title: '2 ta masala yeching', goal: 2, coins: 40, xp: 50, trophies: 15, getVal: (p) => p.dailyPuzzles || 0 }
+  ];
+
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function yesterdayKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function ensureDailyReset() {
+    const today = todayKey();
+    if (state.profile.dailyDate !== today) {
+      state.profile.dailyDate = today;
+      state.profile.dailyGames = 0;
+      state.profile.dailyWins = 0;
+      state.profile.dailyPuzzles = 0;
+      state.profile.claimedMissions = [];
+      saveProfile();
+    }
+  }
+
+  function getLeagueInfo(trophies) {
+    const t = Math.max(0, trophies || 0);
+    let idx = 0;
+    for (let i = 0; i < LEAGUES.length; i++) {
+      if (t >= LEAGUES[i].minTrophies) idx = i;
+    }
+    const current = LEAGUES[idx];
+    const next = LEAGUES[idx + 1] || null;
+    if (!next) {
+      return { current, next: null, idx, pct: 100 };
+    }
+    const span = next.minTrophies - current.minTrophies;
+    const into = t - current.minTrophies;
+    return {
+      current,
+      next,
+      idx,
+      pct: Math.max(0, Math.min(100, Math.round((into / span) * 100)))
+    };
+  }
+
+  function getLeaderboardData() {
+    const me = {
+      isMe: true,
+      name: state.profile.name || 'Siz',
+      nick: state.profile.nickname || 'player',
+      avatarId: state.profile.avatarId || 'classic-m',
+      trophies: Math.max(0, state.profile.trophies || 0),
+      elo: Math.max(100, state.profile.elo || 800)
+    };
+    const list = LEADERBOARD_RIVALS.map((r) => ({ ...r, isMe: false })).concat([me]);
+    list.sort((a, b) => (b.trophies - a.trophies) || (b.elo - a.elo));
+    const myRank = list.findIndex((x) => x.isMe) + 1;
+    return { list, myRank };
+  }
+
+  function hasPendingGifts() {
+    ensureDailyReset();
+    if (state.profile.lastDailyClaim !== todayKey()) return true;
+    for (const m of DAILY_MISSIONS) {
+      const done = (state.profile.claimedMissions || []).includes(m.id);
+      if (!done && m.getVal(state.profile) >= m.goal) return true;
+    }
+    return false;
+  }
 
   // 8 illustrated human portrait avatars (inline SVG — zero external links)
   const AVATARS = [
@@ -123,10 +246,10 @@
   }
 
   const WORLD_ARENAS = [
-    { id: 'walnut', city: 'Toshkent', flag: '🇺🇿', desc: 'Issiq yong‘oq yog‘ochi', minLevel: 1, colors: ['#ead9bc', '#7a4f30'] },
-    { id: 'emerald', city: 'Istanbul', flag: '🇹🇷', desc: 'Zumrad marmar zal', minLevel: 2, colors: ['#dde4dc', '#385c4f'] },
-    { id: 'slate', city: 'London', flag: '🇬🇧', desc: 'Qirollik ko‘k klubi', minLevel: 3, colors: ['#cfd6e0', '#3c4a5f'] },
-    { id: 'obsidian', city: 'Parij', flag: '🇫🇷', desc: 'Oltin va qora zal', minLevel: 4, colors: ['#d9cdb5', '#4b4238'] }
+    { id: 'walnut', city: 'Toshkent', flag: '🇺🇿', desc: 'Issiq yong‘oq yog‘ochi', minLevel: 1, cost: 0, colors: ['#ead9bc', '#7a4f30'] },
+    { id: 'emerald', city: 'Istanbul', flag: '🇹🇷', desc: 'Zumrad marmar zal', minLevel: 2, cost: 150, colors: ['#dde4dc', '#385c4f'] },
+    { id: 'slate', city: 'London', flag: '🇬🇧', desc: 'Qirollik ko‘k klubi', minLevel: 3, cost: 250, colors: ['#cfd6e0', '#3c4a5f'] },
+    { id: 'obsidian', city: 'Parij', flag: '🇫🇷', desc: 'Oltin va qora zal', minLevel: 4, cost: 400, colors: ['#d9cdb5', '#4b4238'] }
   ];
 
   const ACHIEVEMENTS = [
@@ -144,17 +267,19 @@
 
   const COIN_REWARDS = {
     ai: {
-      beginner: { win: 20, loss: -5, draw: 8, winXp: 40, lossXp: 10, drawXp: 20 },
-      easy: { win: 30, loss: -10, draw: 10, winXp: 60, lossXp: 15, drawXp: 30 },
-      medium: { win: 50, loss: -20, draw: 15, winXp: 100, lossXp: 20, drawXp: 45 },
-      hard: { win: 80, loss: -30, draw: 25, winXp: 160, lossXp: 25, drawXp: 65 },
-      master: { win: 120, loss: -40, draw: 40, winXp: 240, lossXp: 35, drawXp: 90 }
+      beginner: { win: 20, loss: -5, draw: 8, winXp: 40, lossXp: 10, drawXp: 20, winTrophy: 8, drawTrophy: 3 },
+      easy: { win: 30, loss: -10, draw: 10, winXp: 60, lossXp: 15, drawXp: 30, winTrophy: 12, drawTrophy: 4 },
+      medium: { win: 50, loss: -20, draw: 15, winXp: 100, lossXp: 20, drawXp: 45, winTrophy: 18, drawTrophy: 6 },
+      hard: { win: 80, loss: -30, draw: 25, winXp: 160, lossXp: 25, drawXp: 65, winTrophy: 26, drawTrophy: 8 },
+      master: { win: 120, loss: -40, draw: 40, winXp: 240, lossXp: 35, drawXp: 90, winTrophy: 38, drawTrophy: 12 }
     },
     pvp: {
       win: 25,
       draw: 10,
       winXp: 40,
-      drawXp: 25
+      drawXp: 25,
+      winTrophy: 15,
+      drawTrophy: 5
     }
   };
 
@@ -209,7 +334,7 @@
     // PWA install prompt
     deferredInstallPrompt: null,
     // Active tab in Levels modal
-    levelsTab: 'levels'
+    levelsTab: 'league'
   };
 
   const el = {};
@@ -251,7 +376,35 @@
     el.menuDiffGroup = $('menu-difficulty-group');
     el.menuColorGroup = $('menu-color-group');
     el.btnMenuPuzzles = $('btn-menu-puzzles');
+    el.btnMenuGifts = $('btn-menu-gifts');
+    el.giftBadgeDot = $('gift-badge-dot');
     el.btnInstallApp = $('btn-install-app');
+    el.menuEloVal = $('menu-elo-val');
+    el.menuLeagueName = $('menu-league-name');
+    el.menuRankVal = $('menu-rank-val');
+    el.menuTrophyVal = $('menu-trophy-val');
+    el.menuStreakVal = $('menu-streak-val');
+    el.btnStatElo = $('btn-stat-elo');
+    el.btnStatLeague = $('btn-stat-league');
+    el.btnStatTrophies = $('btn-stat-trophies');
+    el.btnStatStreak = $('btn-stat-streak');
+    el.rewardTrophyChip = $('reward-trophy-chip');
+    el.rewardEloChip = $('reward-elo-chip');
+    el.tabPanelLeague = $('tab-panel-league');
+    el.leagueHeroIcon = $('league-hero-icon');
+    el.leagueHeroName = $('league-hero-name');
+    el.leagueHeroRank = $('league-hero-rank');
+    el.leagueHeroSub = $('league-hero-sub');
+    el.leagueHeroBar = $('league-hero-bar');
+    el.leagueTiersStrip = $('league-tiers-strip');
+    el.leaderboardList = $('leaderboard-list');
+    el.giftsModal = $('gifts-modal');
+    el.btnCloseGifts = $('btn-close-gifts');
+    el.giftsStreakPill = $('gifts-streak-pill');
+    el.dailyCalendar = $('daily-calendar');
+    el.btnClaimDaily = $('btn-claim-daily');
+    el.missionsList = $('missions-list');
+    el.btnOpenChest = $('btn-open-chest');
     el.menuPlayerAvatar = $('menu-player-avatar');
     el.menuPlayerName = $('menu-player-name');
     el.menuPlayerNick = $('menu-player-nick');
@@ -442,11 +595,21 @@
         avatarId,
         coins: Math.max(0, parseInt(d.coins, 10) || 0),
         xp: Math.max(0, parseInt(d.xp, 10) || 0),
+        elo: Math.max(100, parseInt(d.elo, 10) || 800),
+        trophies: Math.max(0, parseInt(d.trophies, 10) || 0),
         wins: Math.max(0, parseInt(d.wins, 10) || 0),
         losses: Math.max(0, parseInt(d.losses, 10) || 0),
         draws: Math.max(0, parseInt(d.draws, 10) || 0),
         streak: Math.max(0, parseInt(d.streak, 10) || 0),
         bestStreak: Math.max(0, parseInt(d.bestStreak, 10) || 0),
+        dailyStreak: Math.max(0, parseInt(d.dailyStreak, 10) || 0),
+        lastDailyClaim: typeof d.lastDailyClaim === 'string' ? d.lastDailyClaim : '',
+        dailyDate: typeof d.dailyDate === 'string' ? d.dailyDate : '',
+        dailyGames: Math.max(0, parseInt(d.dailyGames, 10) || 0),
+        dailyWins: Math.max(0, parseInt(d.dailyWins, 10) || 0),
+        dailyPuzzles: Math.max(0, parseInt(d.dailyPuzzles, 10) || 0),
+        claimedMissions: Array.isArray(d.claimedMissions) ? d.claimedMissions : [],
+        unlockedArenas: Array.isArray(d.unlockedArenas) ? d.unlockedArenas : ['walnut'],
         solvedPuzzles: Array.isArray(d.solvedPuzzles) ? d.solvedPuzzles : [],
         achievements: Array.isArray(d.achievements) ? d.achievements : [],
         beatMaster: Boolean(d.beatMaster),
@@ -682,6 +845,17 @@
 
     if (el.headerLevelVal) el.headerLevelVal.textContent = `Lv.${info.level}`;
     if (el.headerCoinVal) el.headerCoinVal.textContent = String(state.profile.coins);
+
+    // Elo / League / Rank / Trophies / Daily Streak / Gift badge
+    const league = getLeagueInfo(state.profile.trophies);
+    const lb = getLeaderboardData();
+    if (el.menuEloVal) el.menuEloVal.textContent = String(state.profile.elo || 800);
+    if (el.menuLeagueName) el.menuLeagueName.textContent = `${league.current.icon} ${league.current.name}`;
+    if (el.menuRankVal) el.menuRankVal.textContent = `#${lb.myRank}`;
+    if (el.menuTrophyVal) el.menuTrophyVal.textContent = `🏆 ${state.profile.trophies || 0}`;
+    if (el.menuStreakVal) el.menuStreakVal.textContent = `🔥 ${state.profile.dailyStreak || 0}`;
+    if (el.giftBadgeDot) el.giftBadgeDot.classList.toggle('hidden', !hasPendingGifts());
+
     renderOpponentPreviewUI();
   }
 
@@ -826,12 +1000,202 @@
     el.achievementsList.appendChild(frag);
   }
 
+  function renderLeagueTab() {
+    const t = Math.max(0, state.profile.trophies || 0);
+    const league = getLeagueInfo(t);
+    const { list, myRank } = getLeaderboardData();
+
+    if (el.leagueHeroIcon) el.leagueHeroIcon.textContent = league.current.icon;
+    if (el.leagueHeroName) el.leagueHeroName.textContent = `${league.current.name} ligasi`;
+    if (el.leagueHeroRank) el.leagueHeroRank.textContent = `#${myRank} o‘rin`;
+    if (el.leagueHeroSub) {
+      el.leagueHeroSub.textContent = league.next
+        ? `Keyingi liga: ${league.next.icon} ${league.next.name} (${t} / ${league.next.minTrophies} 🏆)`
+        : `Eng yuqori Afsona ligasi! (${t} 🏆)`;
+    }
+    if (el.leagueHeroBar) el.leagueHeroBar.style.width = `${league.pct}%`;
+
+    if (el.leagueTiersStrip) {
+      el.leagueTiersStrip.innerHTML = LEAGUES.map((lv, i) => {
+        const cls = i === league.idx ? 'current' : i < league.idx ? 'reached' : '';
+        return `<span class="tier-pill ${cls}">${lv.icon} ${lv.name}</span>`;
+      }).join('');
+    }
+
+    if (el.leaderboardList) {
+      const frag = document.createDocumentFragment();
+      list.forEach((p, idx) => {
+        const rank = idx + 1;
+        const lv = getLeagueInfo(p.trophies).current;
+        const row = document.createElement('div');
+        row.className = `lb-row${p.isMe ? ' me' : ''}${rank <= 3 ? ` top${rank}` : ''}`;
+        const rankTxt = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : String(rank);
+        row.innerHTML = `
+          <span class="lb-rank">${rankTxt}</span>
+          <span class="lb-avatar">${getAvatarSVG(p.avatarId)}</span>
+          <div class="lb-meta">
+            <strong>${p.name}${p.isMe ? ' (Siz)' : ''}</strong>
+            <span>${lv.icon} ${lv.name} · ${p.elo} Elo</span>
+          </div>
+          <span class="lb-score">🏆 ${p.trophies}</span>
+        `;
+        frag.appendChild(row);
+      });
+      el.leaderboardList.innerHTML = '';
+      el.leaderboardList.appendChild(frag);
+    }
+  }
+
+  function renderGiftsModal() {
+    ensureDailyReset();
+    const today = todayKey();
+    const claimedToday = state.profile.lastDailyClaim === today;
+    const streak = state.profile.dailyStreak || 0;
+    const activeDay = claimedToday
+      ? ((streak - 1) % 7) + 1
+      : (state.profile.lastDailyClaim === yesterdayKey() ? (streak % 7) + 1 : 1);
+
+    if (el.giftsStreakPill) el.giftsStreakPill.textContent = `🔥 ${streak} kunlik seriya`;
+
+    if (el.dailyCalendar) {
+      const frag = document.createDocumentFragment();
+      DAILY_GIFTS.forEach((g) => {
+        const tile = document.createElement('div');
+        const isClaimed = g.day < activeDay || (g.day === activeDay && claimedToday);
+        const isToday = g.day === activeDay && !claimedToday;
+        tile.className = `day-tile${g.day === 7 ? ' day-7' : ''}${isClaimed ? ' claimed' : ''}${isToday ? ' today' : ''}`;
+        tile.innerHTML = `
+          <span class="day-num">${g.day}-kun</span>
+          <span class="day-icon">${isClaimed ? '✅' : g.icon}</span>
+          <span class="day-reward">${g.label}</span>
+        `;
+        frag.appendChild(tile);
+      });
+      el.dailyCalendar.innerHTML = '';
+      el.dailyCalendar.appendChild(frag);
+    }
+
+    if (el.btnClaimDaily) {
+      el.btnClaimDaily.disabled = claimedToday;
+      el.btnClaimDaily.textContent = claimedToday
+        ? '✓ Bugungi sovg‘a olindi (ertaga qaytib keling)'
+        : `🎁 ${activeDay}-kun sovg‘asini olish`;
+    }
+
+    if (el.missionsList) {
+      const claimed = state.profile.claimedMissions || [];
+      const frag = document.createDocumentFragment();
+      DAILY_MISSIONS.forEach((m) => {
+        const val = Math.min(m.goal, m.getVal(state.profile));
+        const isDone = claimed.includes(m.id);
+        const isReady = !isDone && val >= m.goal;
+        const pct = Math.round((val / m.goal) * 100);
+        const row = document.createElement('div');
+        row.className = `mission-row${isReady ? ' ready' : ''}${isDone ? ' done' : ''}`;
+
+        const info = document.createElement('div');
+        info.className = 'mission-info';
+        info.innerHTML = `
+          <strong>${m.title} (${val}/${m.goal})</strong>
+          <span>+${m.coins} ● · +${m.xp} XP · +${m.trophies} 🏆</span>
+          <span class="xp-bar-track"><span class="xp-bar-fill" style="width:${pct}%"></span></span>
+        `;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `btn btn-sm mission-claim-btn ${isReady ? 'btn-gold' : 'btn-panel'}`;
+        btn.disabled = !isReady;
+        btn.textContent = isDone ? '✓ Olindi' : isReady ? 'Olish!' : `${val}/${m.goal}`;
+        btn.addEventListener('click', () => claimMission(m));
+
+        row.appendChild(info);
+        row.appendChild(btn);
+        frag.appendChild(row);
+      });
+      el.missionsList.innerHTML = '';
+      el.missionsList.appendChild(frag);
+    }
+
+    if (el.btnOpenChest) {
+      el.btnOpenChest.disabled = (state.profile.coins || 0) < 50;
+    }
+  }
+
+  function openGiftsModal() {
+    if (!el.giftsModal) return;
+    renderGiftsModal();
+    el.giftsModal.classList.remove('hidden');
+  }
+
+  function claimDailyGift() {
+    ensureDailyReset();
+    const today = todayKey();
+    if (state.profile.lastDailyClaim === today) return;
+    const isConsecutive = state.profile.lastDailyClaim === yesterdayKey();
+    state.profile.dailyStreak = isConsecutive ? (state.profile.dailyStreak || 0) + 1 : 1;
+    state.profile.lastDailyClaim = today;
+    const dayIdx = (state.profile.dailyStreak - 1) % 7;
+    const gift = DAILY_GIFTS[dayIdx];
+    state.profile.coins += gift.coins;
+    state.profile.xp += gift.xp;
+    state.profile.trophies = (state.profile.trophies || 0) + gift.trophies;
+    saveProfile();
+    checkAndGrantAchievements();
+    renderProfileUI();
+    renderGiftsModal();
+    global.ChessAudio.playCheckmate();
+    launchConfetti();
+    showToast(`🎁 ${gift.day}-kun sovg‘asi: +${gift.coins} ●, +${gift.xp} XP${gift.trophies ? `, +${gift.trophies} 🏆` : ''}`);
+  }
+
+  function claimMission(m) {
+    ensureDailyReset();
+    if (!Array.isArray(state.profile.claimedMissions)) state.profile.claimedMissions = [];
+    if (state.profile.claimedMissions.includes(m.id)) return;
+    if (m.getVal(state.profile) < m.goal) return;
+    state.profile.claimedMissions.push(m.id);
+    state.profile.coins += m.coins;
+    state.profile.xp += m.xp;
+    state.profile.trophies = (state.profile.trophies || 0) + m.trophies;
+    saveProfile();
+    checkAndGrantAchievements();
+    renderProfileUI();
+    renderGiftsModal();
+    global.ChessAudio.playPromote();
+    showToast(`✅ Vazifa bajarildi: +${m.coins} ●, +${m.trophies} 🏆`);
+  }
+
+  function openMysteryChest() {
+    if ((state.profile.coins || 0) < 50) {
+      showToast('Kamida 50 ta tanga kerak!');
+      return;
+    }
+    state.profile.coins -= 50;
+    const rewards = [
+      { text: '💰 +120 tanga!', apply: (p) => { p.coins += 120; } },
+      { text: '🏆 +25 kubok!', apply: (p) => { p.trophies = (p.trophies || 0) + 25; } },
+      { text: '✨ +140 XP!', apply: (p) => { p.xp += 140; } },
+      { text: '🎁 JEKPOT: +90 tanga va +20 🏆!', apply: (p) => { p.coins += 90; p.trophies = (p.trophies || 0) + 20; } },
+      { text: '🪙 +65 tanga va +45 XP!', apply: (p) => { p.coins += 65; p.xp += 45; } }
+    ];
+    const prize = rewards[Math.floor(Math.random() * rewards.length)];
+    prize.apply(state.profile);
+    saveProfile();
+    checkAndGrantAchievements();
+    renderProfileUI();
+    renderGiftsModal();
+    global.ChessAudio.playCheckmate();
+    launchConfetti();
+    showToast(`🧰 Sovg‘a qutisi: ${prize.text}`);
+  }
+
   function renderArenasList() {
     if (!el.arenasList) return;
     const info = getLevelInfo(state.profile.xp);
+    const owned = Array.isArray(state.profile.unlockedArenas) ? state.profile.unlockedArenas : ['walnut'];
     const frag = document.createDocumentFragment();
     for (const arena of WORLD_ARENAS) {
-      const unlocked = info.level >= arena.minLevel;
+      const unlocked = info.level >= arena.minLevel || owned.includes(arena.id) || arena.cost === 0;
       const active = state.settings.boardTheme === arena.id;
       const card = document.createElement('button');
       card.type = 'button';
@@ -848,13 +1212,22 @@
         </div>
         <strong>${arena.city}</strong>
         <span>${arena.desc}</span>
-        <span class="arena-status">${active ? '✓ Tanlangan' : unlocked ? 'Tanlash' : `Lv.${arena.minLevel} da ochiladi`}</span>
+        <span class="arena-status">${active ? '✓ Tanlangan' : unlocked ? 'Tanlash' : `Lv.${arena.minLevel} yoki ${arena.cost} ●`}</span>
       `;
       card.addEventListener('click', () => {
         global.ChessAudio.playClick();
         if (!unlocked) {
-          showToast(`${arena.city} arenasi ${arena.minLevel}-darajada ochiladi`);
-          return;
+          if ((state.profile.coins || 0) >= arena.cost) {
+            state.profile.coins -= arena.cost;
+            if (!Array.isArray(state.profile.unlockedArenas)) state.profile.unlockedArenas = ['walnut'];
+            state.profile.unlockedArenas.push(arena.id);
+            saveProfile();
+            renderProfileUI();
+            showToast(`🎉 ${arena.flag} ${arena.city} arenasi ochildi!`);
+          } else {
+            showToast(`${arena.city} arenasi Lv.${arena.minLevel} da yoki ${arena.cost} ● ga ochiladi`);
+            return;
+          }
         }
         state.settings.boardTheme = arena.id;
         applySettings();
@@ -875,9 +1248,11 @@
         b.classList.toggle('active', b.dataset.tab === tab);
       });
     }
+    if (el.tabPanelLeague) el.tabPanelLeague.classList.toggle('hidden', tab !== 'league');
     if (el.tabPanelLevels) el.tabPanelLevels.classList.toggle('hidden', tab !== 'levels');
     if (el.tabPanelAchievements) el.tabPanelAchievements.classList.toggle('hidden', tab !== 'achievements');
     if (el.tabPanelArenas) el.tabPanelArenas.classList.toggle('hidden', tab !== 'arenas');
+    if (tab === 'league') renderLeagueTab();
     if (tab === 'achievements') renderAchievementsList();
     if (tab === 'arenas') renderArenasList();
   }
@@ -922,29 +1297,40 @@
 
     el.levelsList.innerHTML = '';
     el.levelsList.appendChild(frag);
-    renderAchievementsList();
-    renderArenasList();
-    switchLevelsTab(state.levelsTab || 'levels');
+    switchLevelsTab(state.levelsTab || 'league');
   }
 
   function applyMatchRewards(status) {
     if (state.rewardApplied) return state.lastReward;
+    ensureDailyReset();
     state.profileBeforeReward = { ...state.profile };
     const beforeInfo = getLevelInfo(state.profile.xp);
     let coinDelta = 0;
     let xpGain = 0;
+    let trophyGain = 0;
+    let eloDelta = 0;
+    state.profile.dailyGames = (state.profile.dailyGames || 0) + 1;
 
     if (state.mode === 'ai') {
       const table = COIN_REWARDS.ai[state.difficulty] || COIN_REWARDS.ai.medium;
+      const bot = getBotById(state.difficulty);
+      const myElo = state.profile.elo || 800;
+      const expected = 1 / (1 + Math.pow(10, (bot.elo - myElo) / 400));
+      let actualScore = 0.5;
       if (status.result === 'draw') {
         coinDelta = table.draw;
         xpGain = table.drawXp;
+        trophyGain = table.drawTrophy || 4;
+        actualScore = 0.5;
         state.profile.draws++;
         state.profile.streak = 0;
       } else if (status.winner === state.humanColor) {
         coinDelta = table.win;
         xpGain = table.winXp;
+        trophyGain = table.winTrophy || 12;
+        actualScore = 1;
         state.profile.wins++;
+        state.profile.dailyWins = (state.profile.dailyWins || 0) + 1;
         state.profile.streak++;
         if (state.difficulty === 'master') state.profile.beatMaster = true;
         if (state.profile.streak > state.profile.bestStreak) {
@@ -953,19 +1339,26 @@
       } else {
         coinDelta = table.loss; // negative
         xpGain = table.lossXp;
+        trophyGain = 0;
+        actualScore = 0;
         state.profile.losses++;
         state.profile.streak = 0;
       }
+      eloDelta = Math.round(32 * (actualScore - expected));
+      state.profile.elo = Math.max(100, myElo + eloDelta);
     } else {
       state.profile.pvpMatches = (state.profile.pvpMatches || 0) + 1;
       if (status.result === 'draw') {
         coinDelta = COIN_REWARDS.pvp.draw;
         xpGain = COIN_REWARDS.pvp.drawXp;
+        trophyGain = COIN_REWARDS.pvp.drawTrophy || 5;
         state.profile.draws++;
       } else {
         coinDelta = COIN_REWARDS.pvp.win;
         xpGain = COIN_REWARDS.pvp.winXp;
+        trophyGain = COIN_REWARDS.pvp.winTrophy || 15;
         state.profile.wins++;
+        state.profile.dailyWins = (state.profile.dailyWins || 0) + 1;
       }
     }
 
@@ -973,6 +1366,7 @@
     state.profile.coins = Math.max(0, oldCoins + coinDelta);
     const actualCoinDelta = state.profile.coins - oldCoins;
     state.profile.xp += xpGain;
+    state.profile.trophies = (state.profile.trophies || 0) + trophyGain;
     saveProfile();
     checkAndGrantAchievements();
 
@@ -980,6 +1374,8 @@
     const reward = {
       coinDelta: actualCoinDelta,
       xpGain,
+      trophyGain,
+      eloDelta,
       leveledUp: afterInfo.level > beforeInfo.level,
       oldLevel: beforeInfo.level,
       newLevel: afterInfo.level,
@@ -2261,12 +2657,22 @@
     // Coins & XP display
     if (el.rewardCoinsChip) {
       const sign = reward.coinDelta > 0 ? '+' : '';
-      el.rewardCoinsChip.textContent = `${sign}${reward.coinDelta} Coins`;
+      el.rewardCoinsChip.textContent = `${sign}${reward.coinDelta} Tanga`;
       el.rewardCoinsChip.classList.toggle('coin-gain', reward.coinDelta >= 0);
       el.rewardCoinsChip.classList.toggle('coin-loss', reward.coinDelta < 0);
     }
     if (el.rewardXpChip) {
       el.rewardXpChip.textContent = `+${reward.xpGain} XP`;
+    }
+    if (el.rewardTrophyChip) {
+      el.rewardTrophyChip.textContent = `+${reward.trophyGain || 0} 🏆`;
+    }
+    if (el.rewardEloChip) {
+      const ed = reward.eloDelta || 0;
+      const es = ed >= 0 ? '+' : '';
+      el.rewardEloChip.textContent = state.mode === 'ai' ? `${es}${ed} Elo` : `${state.profile.elo || 800} Elo`;
+      el.rewardEloChip.classList.toggle('elo-gain', ed >= 0);
+      el.rewardEloChip.classList.toggle('elo-loss', ed < 0);
     }
     if (el.rewardLevelup) {
       el.rewardLevelup.classList.toggle('hidden', !reward.leveledUp);
@@ -2463,6 +2869,43 @@
     }
 
     // Interactive Tactical Puzzles bindings
+    if (el.btnMenuGifts) {
+      el.btnMenuGifts.addEventListener('click', () => {
+        global.ChessAudio.unlock();
+        global.ChessAudio.playClick();
+        openGiftsModal();
+      });
+    }
+    const closeGifts = () => {
+      global.ChessAudio.playClick();
+      if (el.giftsModal) el.giftsModal.classList.add('hidden');
+    };
+    if (el.btnCloseGifts) el.btnCloseGifts.addEventListener('click', closeGifts);
+    if (el.giftsModal) {
+      el.giftsModal.addEventListener('click', (e) => {
+        if (e.target === el.giftsModal) closeGifts();
+      });
+    }
+    if (el.btnClaimDaily) el.btnClaimDaily.addEventListener('click', claimDailyGift);
+    if (el.btnOpenChest) el.btnOpenChest.addEventListener('click', openMysteryChest);
+
+    // Quick profile stat pills open Leagues / Gifts
+    const openLeagueTab = () => {
+      global.ChessAudio.unlock();
+      global.ChessAudio.playClick();
+      state.levelsTab = 'league';
+      renderLevelsModal();
+      el.levelsModal.classList.remove('hidden');
+    };
+    if (el.btnStatElo) el.btnStatElo.addEventListener('click', openLeagueTab);
+    if (el.btnStatLeague) el.btnStatLeague.addEventListener('click', openLeagueTab);
+    if (el.btnStatTrophies) el.btnStatTrophies.addEventListener('click', openLeagueTab);
+    if (el.btnStatStreak) el.btnStatStreak.addEventListener('click', () => {
+      global.ChessAudio.unlock();
+      global.ChessAudio.playClick();
+      openGiftsModal();
+    });
+
     if (el.btnMenuPuzzles) {
       el.btnMenuPuzzles.addEventListener('click', () => {
         global.ChessAudio.unlock();
@@ -2775,6 +3218,10 @@
           el.puzzleModal.classList.add('hidden');
           return;
         }
+        if (el.giftsModal && !el.giftsModal.classList.contains('hidden')) {
+          el.giftsModal.classList.add('hidden');
+          return;
+        }
       }
       if (!el.gameScreen.classList.contains('active')) return;
       if (e.key === 'Escape') {
@@ -2876,9 +3323,12 @@
 
           if (!Array.isArray(state.profile.solvedPuzzles)) state.profile.solvedPuzzles = [];
           if (!state.profile.solvedPuzzles.includes(p.id)) {
+            ensureDailyReset();
             state.profile.solvedPuzzles.push(p.id);
+            state.profile.dailyPuzzles = (state.profile.dailyPuzzles || 0) + 1;
             state.profile.coins += p.rewardCoins || 15;
             state.profile.xp += p.rewardXp || 30;
+            state.profile.trophies = (state.profile.trophies || 0) + 10;
             saveProfile();
             renderProfileUI();
             checkAndGrantAchievements();
@@ -2888,7 +3338,7 @@
           }
           if (el.puzzleFeedback) {
             el.puzzleFeedback.className = 'puzzle-feedback ok';
-            el.puzzleFeedback.textContent = `🎉 Barakalla! ${p.explanation} (+${p.rewardCoins || 15} tanga)`;
+            el.puzzleFeedback.textContent = `🎉 Barakalla! ${p.explanation} (+${p.rewardCoins || 15} tanga, +10 🏆)`;
           }
           renderPuzzleBoard();
           return;

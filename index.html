@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icon-192.png" />
   <meta name="description" content="Aurelia Chess — Premium shaxmat ilovasi: 5 ta AI bot, PvP, taktik masalalar, maslahatchi, darajalar, yutuqlar va oflayn rejim." />
   <title>Aurelia Chess — Royal Edition</title>
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body class="theme-light" data-board="walnut">
   <!-- Ambient Background Layers -->
@@ -125,7 +125,7 @@
             </button>
           </div>
         </div>
-        <button type="button" id="btn-open-levels" class="profile-level-btn" title="View Levels &amp; Rewards">
+        <button type="button" id="btn-open-levels" class="profile-level-btn" title="Darajalar, O‘rinlar va Mukofotlar">
           <span class="level-crest" id="menu-level-num">1</span>
           <span class="level-meta">
             <span class="level-title-row">
@@ -137,6 +137,24 @@
             </span>
           </span>
         </button>
+        <div class="profile-mini-stats">
+          <button type="button" id="btn-stat-elo" class="mini-stat-chip" title="Elo reytingingiz">
+            <span class="ms-lbl">Elo</span>
+            <strong id="menu-elo-val">800</strong>
+          </button>
+          <button type="button" id="btn-stat-league" class="mini-stat-chip" title="Liga va o‘rningiz">
+            <span class="ms-lbl" id="menu-league-name">🪵 Yog‘och</span>
+            <strong id="menu-rank-val">#12</strong>
+          </button>
+          <button type="button" id="btn-stat-trophies" class="mini-stat-chip" title="Kuboklar">
+            <span class="ms-lbl">Kubok</span>
+            <strong id="menu-trophy-val">🏆 0</strong>
+          </button>
+          <button type="button" id="btn-stat-streak" class="mini-stat-chip" title="Kunlik seriya">
+            <span class="ms-lbl">Seriya</span>
+            <strong id="menu-streak-val">🔥 0</strong>
+          </button>
+        </div>
       </div>
 
       <div class="menu-primary-actions">
@@ -215,7 +233,18 @@
         </div>
       </div>
 
-      <div class="menu-footer-actions menu-footer-three">
+      <div class="menu-footer-actions menu-footer-four">
+        <button id="btn-menu-gifts" class="btn btn-ghost btn-gift-nav">
+          <span class="gift-dot hidden" id="gift-badge-dot" aria-hidden="true"></span>
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 12 20 22 4 22 4 12"/>
+            <rect x="2" y="7" width="20" height="5"/>
+            <line x1="12" y1="22" x2="12" y2="7"/>
+            <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
+            <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+          </svg>
+          <span>Sovg‘alar</span>
+        </button>
         <button id="btn-menu-puzzles" class="btn btn-ghost">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 2L2 7l10 5 10-5-10-5z"/>
@@ -233,7 +262,7 @@
             <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
             <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
           </svg>
-          <span>Yutuqlar</span>
+          <span>O‘rinlar</span>
         </button>
         <button id="btn-menu-settings" class="btn btn-ghost">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -610,9 +639,11 @@
       <!-- Coins & XP Reward Strip -->
       <div id="victory-rewards" class="victory-rewards">
         <div id="reward-levelup" class="levelup-banner hidden">LEVEL UP!</div>
-        <div class="reward-chips">
-          <div id="reward-coins-chip" class="reward-chip coin-gain">+0 Coins</div>
+        <div class="reward-chips reward-chips-4">
+          <div id="reward-coins-chip" class="reward-chip coin-gain">+0 Tanga</div>
           <div id="reward-xp-chip" class="reward-chip xp-gain">+0 XP</div>
+          <div id="reward-trophy-chip" class="reward-chip trophy-gain">+0 🏆</div>
+          <div id="reward-elo-chip" class="reward-chip elo-gain">+0 Elo</div>
         </div>
         <div class="victory-progress">
           <span class="vp-label" id="victory-level-label">Lv. 1 · Novice</span>
@@ -682,13 +713,32 @@
         </div>
       </div>
 
-      <div class="modal-tabs" id="levels-tabs" role="tablist">
-        <button type="button" class="tab-btn active" data-tab="levels" role="tab">Darajalar</button>
+      <div class="modal-tabs modal-tabs-4" id="levels-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="league" role="tab">O‘rinlar</button>
+        <button type="button" class="tab-btn" data-tab="levels" role="tab">Darajalar</button>
         <button type="button" class="tab-btn" data-tab="achievements" role="tab">Yutuqlar</button>
         <button type="button" class="tab-btn" data-tab="arenas" role="tab">Arenalar</button>
       </div>
 
-      <div id="tab-panel-levels">
+      <div id="tab-panel-league">
+        <div id="league-hero-card" class="league-hero-card">
+          <span class="league-emblem" id="league-hero-icon">🪵</span>
+          <div class="league-hero-info">
+            <div class="league-hero-top">
+              <strong id="league-hero-name">Yog‘och ligasi</strong>
+              <span class="league-rank-badge" id="league-hero-rank">#12</span>
+            </div>
+            <span class="league-hero-sub" id="league-hero-sub">Keyingi liga: Tosh (30 🏆)</span>
+            <span class="xp-bar-track">
+              <span class="xp-bar-fill" id="league-hero-bar" style="width: 0%"></span>
+            </span>
+          </div>
+        </div>
+        <div class="league-tiers-strip" id="league-tiers-strip"></div>
+        <div id="leaderboard-list" class="levels-list"></div>
+      </div>
+
+      <div id="tab-panel-levels" class="hidden">
         <div class="reward-rules">
           <div class="reward-rules-title">Tangalar mukofoti (vs AI)</div>
           <div class="reward-rules-grid reward-rules-grid-5">
@@ -785,6 +835,39 @@
     </div>
   </div>
 
+  <!-- ==================== DAILY GIFTS, MISSIONS & CHEST MODAL ==================== -->
+  <div id="gifts-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="gifts-title">
+    <div class="modal-card glass-panel gifts-card">
+      <div class="modal-header">
+        <div>
+          <span class="mode-pill" id="gifts-streak-pill">🔥 0 kunlik seriya</span>
+          <h2 id="gifts-title" class="modal-title" style="margin-top:4px;">Sovg‘alar va Vazifalar</h2>
+        </div>
+        <button id="btn-close-gifts" class="icon-btn icon-btn-sm" aria-label="Yopish">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="menu-section-label">7 kunlik sovg‘alar kalendari</div>
+      <div id="daily-calendar" class="daily-calendar"></div>
+      <button type="button" id="btn-claim-daily" class="btn btn-gold btn-full">🎁 Bugungi sovg‘ani olish</button>
+
+      <div class="menu-section-label" style="margin-top:14px;">Kunlik vazifalar</div>
+      <div id="missions-list" class="missions-list"></div>
+
+      <div class="chest-shop-box">
+        <div class="chest-shop-info">
+          <span class="chest-emoji">🧰</span>
+          <div>
+            <strong>Sirli sovg‘a qutisi</strong>
+            <span>Ichidan tanga, XP yoki kuboklar chiqadi!</span>
+          </div>
+        </div>
+        <button type="button" id="btn-open-chest" class="btn btn-outline-gold btn-sm">50 ● Ochish</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TOAST ==================== -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -794,6 +877,6 @@
   <script src="engine.js"></script>
   <script src="ai.js"></script>
   <script src="puzzles.js"></script>
-  <script src="ui.js?v=3"></script>
+  <script src="ui.js?v=4"></script>
 </body>
 </html>

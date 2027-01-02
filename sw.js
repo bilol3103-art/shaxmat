@@ -1,17 +1,17 @@
 /* Aurelia Chess Service Worker — Offline-First App Cache */
-const CACHE_NAME = 'aurelia-chess-v3';
+const CACHE_NAME = 'aurelia-chess-v4';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './styles.css?v=3',
+  './styles.css?v=4',
   './pieces.js',
   './audio.js',
   './engine.js',
   './ai.js',
   './puzzles.js',
   './ui.js',
-  './ui.js?v=3',
+  './ui.js?v=4',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
