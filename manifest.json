@@ -1,33 +1,24 @@
 {
-  "name": "Aurelia Chess — Royal Edition",
-  "short_name": "Aurelia Chess",
-  "description": "Premium shaxmat ilovasi: 5 ta AI bot, PvP, taktik masalalar, maslahatchi, darajalar, yutuqlar va oflayn rejim.",
-  "start_url": "./index.html",
+  "id": "./",
+  "name": "Aurelia Chess",
+  "short_name": "Chess",
+  "description": "Aurelia Chess - Play chess against AI",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0e1218",
-  "theme_color": "#d4af37",
-  "lang": "uz",
-  "categories": ["games", "board", "education"],
+  "background_color": "#f5efe3",
+  "theme_color": "#d6bd8a",
   "icons": [
     {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "icon-192.png",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/png"
     }
   ]
 }
