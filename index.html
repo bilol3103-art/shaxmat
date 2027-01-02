@@ -4,9 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#f5f0e6" />
-  <meta name="description" content="Aurelia Chess — A premium royal ivory and gold chess experience with full official rules, levels, coins, PvP and multi-level AI gameplay." />
-  <title>Aurelia Chess — Royal Ivory Edition</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aurelia Chess" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="description" content="Aurelia Chess — Premium shaxmat ilovasi: 5 ta AI bot, PvP, taktik masalalar, maslahatchi, darajalar, yutuqlar va oflayn rejim." />
+  <title>Aurelia Chess — Royal Edition</title>
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body class="theme-light" data-board="walnut">
   <!-- Ambient Background Layers -->
@@ -177,28 +184,46 @@
 
       <div id="menu-ai-options" class="menu-ai-options">
         <div class="menu-option-group">
-          <div class="menu-section-label">AI Difficulty</div>
-          <div class="segmented-control" id="menu-difficulty-group" role="radiogroup" aria-label="AI Difficulty">
-            <button type="button" class="seg-btn" data-difficulty="easy">Easy</button>
-            <button type="button" class="seg-btn selected" data-difficulty="medium">Medium</button>
-            <button type="button" class="seg-btn" data-difficulty="hard">Hard</button>
-          </div>
+          <div class="menu-section-label">AI Raqibni tanlang (5 daraja)</div>
+          <div class="bot-grid" id="menu-bot-grid" role="radiogroup" aria-label="AI Bot selection"></div>
         </div>
         <div class="menu-option-group">
-          <div class="menu-section-label">Play As</div>
+          <div class="menu-section-label">Rangni tanlang</div>
           <div class="segmented-control" id="menu-color-group" role="radiogroup" aria-label="Player Color">
             <button type="button" class="seg-btn selected" data-color="w">
-              <span class="swatch-dot swatch-white"></span> White
+              <span class="swatch-dot swatch-white"></span> Oq
             </button>
-            <button type="button" class="seg-btn" data-color="random">Random</button>
+            <button type="button" class="seg-btn" data-color="random">Tasodifiy</button>
             <button type="button" class="seg-btn" data-color="b">
-              <span class="swatch-dot swatch-black"></span> Black
+              <span class="swatch-dot swatch-black"></span> Qora
             </button>
           </div>
         </div>
       </div>
 
-      <div class="menu-footer-actions">
+      <div id="menu-pvp-options" class="menu-pvp-options hidden">
+        <div class="menu-section-label">2-o‘yinchi (Qora)</div>
+        <div class="pvp-preview-card">
+          <div class="profile-identity">
+            <div class="profile-avatar-circle" id="menu-opp-avatar" aria-hidden="true"></div>
+            <div class="profile-names">
+              <strong id="menu-opp-name">2-o‘yinchi</strong>
+              <span>Qora donalar</span>
+            </div>
+          </div>
+          <button type="button" id="btn-edit-opp" class="btn btn-outline-gold btn-sm">Tanlash</button>
+        </div>
+      </div>
+
+      <div class="menu-footer-actions menu-footer-three">
+        <button id="btn-menu-puzzles" class="btn btn-ghost">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+          <span>Masalalar</span>
+        </button>
         <button id="btn-menu-levels" class="btn btn-ghost">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
@@ -208,16 +233,24 @@
             <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
             <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
           </svg>
-          <span>Levels</span>
+          <span>Yutuqlar</span>
         </button>
         <button id="btn-menu-settings" class="btn btn-ghost">
           <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          <span>Settings</span>
+          <span>Sozlama</span>
         </button>
       </div>
+      <button type="button" id="btn-install-app" class="btn btn-outline-gold btn-full btn-install hidden">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Ilovani telefonga o‘rnatish</span>
+      </button>
     </div>
   </section>
 
@@ -309,6 +342,21 @@
           <button id="btn-jump-live" class="btn-chip">Back to Live</button>
         </div>
 
+        <!-- Live Evaluation Bar -->
+        <div id="eval-bar-wrap" class="eval-bar-wrap" title="Pozitsiya ustunligi">
+          <div class="eval-track">
+            <div id="eval-fill-white" class="eval-fill-white" style="width: 50%"></div>
+          </div>
+          <span id="eval-score-label" class="eval-score-label">0.0</span>
+        </div>
+
+        <!-- Coach Hint Banner -->
+        <div id="coach-banner" class="coach-banner hidden" role="status">
+          <span class="coach-icon" aria-hidden="true">💡</span>
+          <span id="coach-text">Maslahat tayyor</span>
+          <button type="button" id="btn-coach-close" class="coach-close" aria-label="Yopish">×</button>
+        </div>
+
         <!-- Chessboard Frame -->
         <div class="board-frame">
           <div id="board" class="chessboard" role="grid" aria-label="Chessboard">
@@ -339,18 +387,22 @@
         </div>
 
         <!-- Compact Mobile Action Bar -->
-        <div class="mobile-actions">
+        <div class="mobile-actions mobile-actions-4">
+          <button id="btn-m-hint" class="btn btn-panel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/></svg>
+            <span>Hint</span>
+          </button>
           <button id="btn-m-undo" class="btn btn-panel">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
-            <span>Undo</span>
+            <span>Orqaga</span>
           </button>
           <button id="btn-m-restart" class="btn btn-panel">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-            <span>Restart</span>
+            <span>Qayta</span>
           </button>
           <button id="btn-m-new" class="btn btn-gold-subtle">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-            <span>New</span>
+            <span>Yangi</span>
           </button>
         </div>
       </div>
@@ -385,6 +437,10 @@
 
         <!-- Desktop Action Controls -->
         <div class="panel-actions">
+          <button id="btn-hint" class="btn btn-outline-gold btn-full" title="Maslahat (H)">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17h8v-2.26A7 7 0 0 0 12 2z"/></svg>
+            <span>Maslahat (Hint)</span>
+          </button>
           <button id="btn-undo" class="btn btn-panel" title="Undo Move (Ctrl+Z)">
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
             <span>Undo</span>
@@ -485,6 +541,17 @@
           </div>
           <label class="switch">
             <input type="checkbox" id="opt-anim" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong>Baholash chizig‘i</strong>
+            <span>Pozitsiya ustunligini jonli ko‘rsatish</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="opt-evalbar" checked />
             <span class="slider"></span>
           </label>
         </div>
@@ -615,16 +682,33 @@
         </div>
       </div>
 
-      <div class="reward-rules">
-        <div class="reward-rules-title">Match Coin Rewards (vs AI)</div>
-        <div class="reward-rules-grid">
-          <div class="rr-cell"><strong>Easy</strong><span class="rr-win">+30</span> / <span class="rr-loss">-10</span></div>
-          <div class="rr-cell"><strong>Medium</strong><span class="rr-win">+50</span> / <span class="rr-loss">-20</span></div>
-          <div class="rr-cell"><strong>Hard</strong><span class="rr-win">+80</span> / <span class="rr-loss">-30</span></div>
-        </div>
+      <div class="modal-tabs" id="levels-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="levels" role="tab">Darajalar</button>
+        <button type="button" class="tab-btn" data-tab="achievements" role="tab">Yutuqlar</button>
+        <button type="button" class="tab-btn" data-tab="arenas" role="tab">Arenalar</button>
       </div>
 
-      <div id="levels-list" class="levels-list"></div>
+      <div id="tab-panel-levels">
+        <div class="reward-rules">
+          <div class="reward-rules-title">Tangalar mukofoti (vs AI)</div>
+          <div class="reward-rules-grid reward-rules-grid-5">
+            <div class="rr-cell"><strong>Tim 600</strong><span class="rr-win">+20</span>/<span class="rr-loss">-5</span></div>
+            <div class="rr-cell"><strong>Sardor</strong><span class="rr-win">+30</span>/<span class="rr-loss">-10</span></div>
+            <div class="rr-cell"><strong>Malika</strong><span class="rr-win">+50</span>/<span class="rr-loss">-20</span></div>
+            <div class="rr-cell"><strong>Rustam</strong><span class="rr-win">+80</span>/<span class="rr-loss">-30</span></div>
+            <div class="rr-cell"><strong>Amira</strong><span class="rr-win">+120</span>/<span class="rr-loss">-40</span></div>
+          </div>
+        </div>
+        <div id="levels-list" class="levels-list"></div>
+      </div>
+
+      <div id="tab-panel-achievements" class="hidden">
+        <div id="achievements-list" class="levels-list"></div>
+      </div>
+
+      <div id="tab-panel-arenas" class="hidden">
+        <div id="arenas-list" class="arenas-grid"></div>
+      </div>
 
       <div class="modal-footer">
         <button id="btn-levels-done" class="btn btn-gold btn-full">Close</button>
@@ -666,6 +750,41 @@
     </div>
   </div>
 
+  <!-- ==================== TACTICAL PUZZLES MODAL ==================== -->
+  <div id="puzzle-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="puzzle-title">
+    <div class="modal-card glass-panel puzzle-card">
+      <div class="modal-header">
+        <div>
+          <span id="puzzle-badge" class="mode-pill">Mot · 1 yurishda</span>
+          <h2 id="puzzle-title" class="modal-title puzzle-title">Bolalar moti</h2>
+        </div>
+        <button id="btn-close-puzzle" class="icon-btn icon-btn-sm" aria-label="Yopish">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="puzzle-meta-row">
+        <span id="puzzle-counter" class="puzzle-counter">1 / 12</span>
+        <span id="puzzle-stars" class="puzzle-stars">★☆☆</span>
+        <span id="puzzle-turn" class="puzzle-turn">Oq yuradi</span>
+        <span id="puzzle-solved-pill" class="puzzle-solved-pill">0/12 yechildi</span>
+      </div>
+
+      <div class="puzzle-board-wrap">
+        <div id="puzzle-board" class="chessboard puzzle-board" role="grid" aria-label="Puzzle Board"></div>
+      </div>
+
+      <p id="puzzle-feedback" class="puzzle-feedback">Eng yaxshi yurishni toping va mot qiling!</p>
+
+      <div class="puzzle-actions">
+        <button type="button" id="btn-puzzle-prev" class="btn btn-panel btn-sm">‹ Oldingi</button>
+        <button type="button" id="btn-puzzle-hint" class="btn btn-outline-gold btn-sm">💡 Yordam</button>
+        <button type="button" id="btn-puzzle-reset" class="btn btn-panel btn-sm">Qayta</button>
+        <button type="button" id="btn-puzzle-next" class="btn btn-gold btn-sm">Keyingi ›</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TOAST ==================== -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -674,6 +793,7 @@
   <script src="audio.js"></script>
   <script src="engine.js"></script>
   <script src="ai.js"></script>
-  <script src="ui.js"></script>
+  <script src="puzzles.js"></script>
+  <script src="ui.js?v=3"></script>
 </body>
 </html>

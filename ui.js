@@ -20,6 +20,7 @@
     coords: true,
     animations: true,
     autoQueen: false,
+    evalBar: true,
     boardTheme: 'walnut'
   };
 
@@ -35,7 +36,11 @@
     losses: 0,
     draws: 0,
     streak: 0,
-    bestStreak: 0
+    bestStreak: 0,
+    solvedPuzzles: [],
+    achievements: [],
+    beatMaster: false,
+    pvpMatches: 0
   };
 
   // 8 illustrated human portrait avatars (inline SVG — zero external links)
@@ -104,11 +109,46 @@
     { level: 10, title: 'Grandmaster', minXp: 3050 }
   ];
 
+  // 5 named AI opponents (inspired by Chess Fly & Checkers Online)
+  const AI_BOTS = [
+    { id: 'beginner', name: 'Tim', elo: 600, avatarId: 'cap-m', label: 'Boshlang‘ich', win: 20, loss: -5, draw: 8, winXp: 40, lossXp: 10, drawXp: 20 },
+    { id: 'easy', name: 'Sardor', elo: 900, avatarId: 'classic-m', label: 'Oson', win: 30, loss: -10, draw: 10, winXp: 60, lossXp: 15, drawXp: 30 },
+    { id: 'medium', name: 'Malika', elo: 1250, avatarId: 'classic-f', label: 'O‘rta', win: 50, loss: -20, draw: 15, winXp: 100, lossXp: 20, drawXp: 45 },
+    { id: 'hard', name: 'Rustam', elo: 1600, avatarId: 'scholar-m', label: 'Qiyin', win: 80, loss: -30, draw: 25, winXp: 160, lossXp: 25, drawXp: 65 },
+    { id: 'master', name: 'Amira', elo: 1950, avatarId: 'hijab-f', label: 'Grossmeyster', win: 120, loss: -40, draw: 40, winXp: 240, lossXp: 35, drawXp: 90 }
+  ];
+
+  function getBotById(id) {
+    return AI_BOTS.find((b) => b.id === id) || AI_BOTS[2];
+  }
+
+  const WORLD_ARENAS = [
+    { id: 'walnut', city: 'Toshkent', flag: '🇺🇿', desc: 'Issiq yong‘oq yog‘ochi', minLevel: 1, colors: ['#ead9bc', '#7a4f30'] },
+    { id: 'emerald', city: 'Istanbul', flag: '🇹🇷', desc: 'Zumrad marmar zal', minLevel: 2, colors: ['#dde4dc', '#385c4f'] },
+    { id: 'slate', city: 'London', flag: '🇬🇧', desc: 'Qirollik ko‘k klubi', minLevel: 3, colors: ['#cfd6e0', '#3c4a5f'] },
+    { id: 'obsidian', city: 'Parij', flag: '🇫🇷', desc: 'Oltin va qora zal', minLevel: 4, colors: ['#d9cdb5', '#4b4238'] }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: 'first-win', icon: '🏆', title: 'Birinchi g‘alaba', desc: 'Istalgan o‘yinda g‘alaba qozoning', coins: 25, xp: 40, check: (p) => p.wins >= 1 },
+    { id: 'five-wins', icon: '👑', title: 'Tajribali o‘yinchi', desc: '5 ta g‘alabaga erishing', coins: 60, xp: 100, check: (p) => p.wins >= 5 },
+    { id: 'streak-3', icon: '🔥', title: 'Ketma-ket 3 g‘alaba', desc: '3 ta o‘yinni ketma-ket yuting', coins: 50, xp: 80, check: (p) => p.bestStreak >= 3 },
+    { id: 'first-puzzle', icon: '🧩', title: 'Birinchi masala', desc: '1 ta taktik masalani yeching', coins: 20, xp: 35, check: (p) => (p.solvedPuzzles || []).length >= 1 },
+    { id: 'five-puzzles', icon: '🎯', title: 'Taktika ustasi', desc: '5 ta masalani yeching', coins: 50, xp: 90, check: (p) => (p.solvedPuzzles || []).length >= 5 },
+    { id: 'all-puzzles', icon: '🧠', title: 'Daho shaxmatchi', desc: 'Barcha 12 ta masalani yeching', coins: 120, xp: 200, check: (p) => (p.solvedPuzzles || []).length >= 12 },
+    { id: 'beat-master', icon: '⭐', title: 'Grossmeyster yengildi', desc: 'Amira (1950) ustidan g‘alaba', coins: 150, xp: 250, check: (p) => Boolean(p.beatMaster) },
+    { id: 'pvp-fan', icon: '🤝', title: 'Do‘stlar bilan', desc: 'PvP o‘yinida qatnashing', coins: 25, xp: 40, check: (p) => (p.pvpMatches || 0) >= 1 },
+    { id: 'rich-300', icon: '💰', title: 'Oltin xazina', desc: '300 ta tanga to‘plang', coins: 40, xp: 60, check: (p) => p.coins >= 300 },
+    { id: 'level-5', icon: '🛡️', title: '5-daraja', desc: '5-darajaga (Bishop) yeting', coins: 80, xp: 100, check: (p) => getLevelInfo(p.xp).level >= 5 }
+  ];
+
   const COIN_REWARDS = {
     ai: {
+      beginner: { win: 20, loss: -5, draw: 8, winXp: 40, lossXp: 10, drawXp: 20 },
       easy: { win: 30, loss: -10, draw: 10, winXp: 60, lossXp: 15, drawXp: 30 },
       medium: { win: 50, loss: -20, draw: 15, winXp: 100, lossXp: 20, drawXp: 45 },
-      hard: { win: 80, loss: -30, draw: 25, winXp: 160, lossXp: 25, drawXp: 65 }
+      hard: { win: 80, loss: -30, draw: 25, winXp: 160, lossXp: 25, drawXp: 65 },
+      master: { win: 120, loss: -40, draw: 40, winXp: 240, lossXp: 35, drawXp: 90 }
     },
     pvp: {
       win: 25,
@@ -147,6 +187,7 @@
     profile: loadProfile(),
     opponent: loadSavedOpponent(),
     oppSelectedAvatar: 'beard-m',
+    oppModalStartsGame: true,
     authEditMode: false,
     authSelectedAvatar: 'classic-m',
     // Timer
@@ -156,7 +197,19 @@
     drag: null,
     // Confetti
     confettiRAF: null,
-    confettiParticles: []
+    confettiParticles: [],
+    // Coach hint highlight
+    coachHint: null, // { fromR, fromC, toR, toC, text }
+    // Puzzles state
+    puzzleIndex: 0,
+    puzzleEngine: null,
+    puzzleSelected: null,
+    puzzleLegal: [],
+    puzzleSolvedCurrent: false,
+    // PWA install prompt
+    deferredInstallPrompt: null,
+    // Active tab in Levels modal
+    levelsTab: 'levels'
   };
 
   const el = {};
@@ -190,8 +243,15 @@
     el.btnLvlEditProfile = $('btn-lvl-edit-profile');
     el.btnMenuSettings = $('btn-menu-settings');
     el.menuAiOptions = $('menu-ai-options');
+    el.menuPvpOptions = $('menu-pvp-options');
+    el.menuOppAvatar = $('menu-opp-avatar');
+    el.menuOppName = $('menu-opp-name');
+    el.btnEditOpp = $('btn-edit-opp');
+    el.menuBotGrid = $('menu-bot-grid');
     el.menuDiffGroup = $('menu-difficulty-group');
     el.menuColorGroup = $('menu-color-group');
+    el.btnMenuPuzzles = $('btn-menu-puzzles');
+    el.btnInstallApp = $('btn-install-app');
     el.menuPlayerAvatar = $('menu-player-avatar');
     el.menuPlayerName = $('menu-player-name');
     el.menuPlayerNick = $('menu-player-nick');
@@ -246,7 +306,16 @@
     el.btnHistNext = $('btn-hist-next');
     el.btnHistEnd = $('btn-hist-end');
 
+    el.evalBarWrap = $('eval-bar-wrap');
+    el.evalFillWhite = $('eval-fill-white');
+    el.evalScoreLabel = $('eval-score-label');
+    el.coachBanner = $('coach-banner');
+    el.coachText = $('coach-text');
+    el.btnCoachClose = $('btn-coach-close');
+
     el.btnUndo = $('btn-undo');
+    el.btnHint = $('btn-hint');
+    el.btnMHint = $('btn-m-hint');
     el.btnRestart = $('btn-restart');
     el.btnNewGame = $('btn-new-game');
     el.btnShowResult = $('btn-show-result');
@@ -268,10 +337,32 @@
     el.optHints = $('opt-hints');
     el.optCoords = $('opt-coords');
     el.optAnim = $('opt-anim');
+    el.optEvalBar = $('opt-evalbar');
     el.optAutoQueen = $('opt-autoqueen');
     el.optBoardTheme = $('opt-board-theme');
 
     el.levelsModal = $('levels-modal');
+    el.levelsTabs = $('levels-tabs');
+    el.tabPanelLevels = $('tab-panel-levels');
+    el.tabPanelAchievements = $('tab-panel-achievements');
+    el.tabPanelArenas = $('tab-panel-arenas');
+    el.achievementsList = $('achievements-list');
+    el.arenasList = $('arenas-list');
+
+    el.puzzleModal = $('puzzle-modal');
+    el.btnClosePuzzle = $('btn-close-puzzle');
+    el.puzzleBadge = $('puzzle-badge');
+    el.puzzleTitle = $('puzzle-title');
+    el.puzzleCounter = $('puzzle-counter');
+    el.puzzleStars = $('puzzle-stars');
+    el.puzzleTurn = $('puzzle-turn');
+    el.puzzleSolvedPill = $('puzzle-solved-pill');
+    el.puzzleBoard = $('puzzle-board');
+    el.puzzleFeedback = $('puzzle-feedback');
+    el.btnPuzzlePrev = $('btn-puzzle-prev');
+    el.btnPuzzleHint = $('btn-puzzle-hint');
+    el.btnPuzzleReset = $('btn-puzzle-reset');
+    el.btnPuzzleNext = $('btn-puzzle-next');
     el.btnCloseLevels = $('btn-close-levels');
     el.btnLevelsDone = $('btn-levels-done');
     el.lvlPlayerAvatar = $('lvl-player-avatar');
@@ -355,7 +446,11 @@
         losses: Math.max(0, parseInt(d.losses, 10) || 0),
         draws: Math.max(0, parseInt(d.draws, 10) || 0),
         streak: Math.max(0, parseInt(d.streak, 10) || 0),
-        bestStreak: Math.max(0, parseInt(d.bestStreak, 10) || 0)
+        bestStreak: Math.max(0, parseInt(d.bestStreak, 10) || 0),
+        solvedPuzzles: Array.isArray(d.solvedPuzzles) ? d.solvedPuzzles : [],
+        achievements: Array.isArray(d.achievements) ? d.achievements : [],
+        beatMaster: Boolean(d.beatMaster),
+        pvpMatches: Math.max(0, parseInt(d.pvpMatches, 10) || 0)
       };
     } catch (_) {
       return { ...DEFAULT_PROFILE };
@@ -424,14 +519,70 @@
     return diff ? diff.id : 'beard-m';
   }
 
-  function openPvpOpponentModal() {
+  function getAIAvatarId(difficulty) {
+    const bot = getBotById(difficulty);
+    if (bot.avatarId !== state.profile.avatarId) return bot.avatarId;
+    const alt = AVATARS.find((a) => a.id !== state.profile.avatarId);
+    return alt ? alt.id : bot.avatarId;
+  }
+
+  function renderBotPicker() {
+    if (!el.menuBotGrid) return;
+    const frag = document.createDocumentFragment();
+    for (const bot of AI_BOTS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const active = state.menuDifficulty === bot.id;
+      btn.className = `bot-card${active ? ' selected' : ''}`;
+      btn.dataset.bot = bot.id;
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
+      btn.title = `${bot.name} · ${bot.elo} (${bot.label})`;
+      btn.innerHTML = `
+        <span class="bot-avatar">${getAvatarSVG(bot.avatarId)}</span>
+        <span class="bot-name">${bot.name}</span>
+        <span class="bot-elo">${bot.elo}</span>
+      `;
+      btn.addEventListener('click', () => {
+        global.ChessAudio.unlock();
+        global.ChessAudio.playClick();
+        state.menuDifficulty = bot.id;
+        el.menuBotGrid.querySelectorAll('.bot-card').forEach((n) => {
+          const isSel = n.dataset.bot === bot.id;
+          n.classList.toggle('selected', isSel);
+          n.setAttribute('aria-checked', isSel ? 'true' : 'false');
+        });
+      });
+      frag.appendChild(btn);
+    }
+    el.menuBotGrid.innerHTML = '';
+    el.menuBotGrid.appendChild(frag);
+  }
+
+  function renderOpponentPreviewUI() {
+    if (el.menuOppAvatar) {
+      const avId = (state.opponent && AVATARS.some((a) => a.id === state.opponent.avatarId))
+        ? state.opponent.avatarId
+        : pickDefaultOppAvatar();
+      el.menuOppAvatar.innerHTML = getAvatarSVG(avId);
+    }
+    if (el.menuOppName) {
+      el.menuOppName.textContent = (state.opponent && state.opponent.name) ? state.opponent.name : '2-o‘yinchi';
+    }
+  }
+
+  function openPvpOpponentModal(startAfterSave = true) {
     if (!el.pvpOppModal) {
-      startNewGame();
+      if (startAfterSave) startNewGame();
       return;
     }
+    state.oppModalStartsGame = Boolean(startAfterSave);
     el.oppError.classList.add('hidden');
     el.oppName.value = (state.opponent && state.opponent.name) || '';
     state.oppSelectedAvatar = pickDefaultOppAvatar();
+    if (el.btnOppStart) {
+      el.btnOppStart.textContent = state.oppModalStartsGame ? 'O‘yinni boshlash' : 'Saqlash';
+    }
     renderOppAvatarPicker();
     el.pvpOppModal.classList.remove('hidden');
     requestAnimationFrame(() => el.oppName?.focus());
@@ -459,8 +610,13 @@
         : 'beard-m'
     };
     saveOpponent();
+    renderOpponentPreviewUI();
     el.pvpOppModal.classList.add('hidden');
-    startNewGame();
+    if (state.oppModalStartsGame) {
+      startNewGame();
+    } else {
+      renderPlayerBars();
+    }
   }
 
   function getLevelInfo(xp) {
@@ -526,6 +682,7 @@
 
     if (el.headerLevelVal) el.headerLevelVal.textContent = `Lv.${info.level}`;
     if (el.headerCoinVal) el.headerCoinVal.textContent = String(state.profile.coins);
+    renderOpponentPreviewUI();
   }
 
   function renderAvatarPicker() {
@@ -628,7 +785,105 @@
     showToast(state.authEditMode ? 'Profil saqlandi!' : `Xush kelibsiz, ${name}!`);
   }
 
+  function checkAndGrantAchievements() {
+    if (!Array.isArray(state.profile.achievements)) state.profile.achievements = [];
+    const newly = [];
+    for (const ach of ACHIEVEMENTS) {
+      if (state.profile.achievements.includes(ach.id)) continue;
+      if (ach.check(state.profile)) {
+        state.profile.achievements.push(ach.id);
+        state.profile.coins += ach.coins;
+        state.profile.xp += ach.xp;
+        newly.push(ach);
+      }
+    }
+    if (newly.length > 0) {
+      saveProfile();
+      renderProfileUI();
+      showToast(`${newly[0].icon} Yutuq: ${newly[0].title}! (+${newly[0].coins} tanga)`);
+    }
+  }
+
+  function renderAchievementsList() {
+    if (!el.achievementsList) return;
+    const unlocked = state.profile.achievements || [];
+    const frag = document.createDocumentFragment();
+    for (const ach of ACHIEVEMENTS) {
+      const done = unlocked.includes(ach.id);
+      const row = document.createElement('div');
+      row.className = `ach-row${done ? ' unlocked' : ''}`;
+      row.innerHTML = `
+        <span class="ach-icon">${ach.icon}</span>
+        <div class="ach-info">
+          <strong>${ach.title}</strong>
+          <span>${ach.desc}</span>
+        </div>
+        <span class="ach-reward">${done ? '✓ Olindi' : `+${ach.coins} ●`}</span>
+      `;
+      frag.appendChild(row);
+    }
+    el.achievementsList.innerHTML = '';
+    el.achievementsList.appendChild(frag);
+  }
+
+  function renderArenasList() {
+    if (!el.arenasList) return;
+    const info = getLevelInfo(state.profile.xp);
+    const frag = document.createDocumentFragment();
+    for (const arena of WORLD_ARENAS) {
+      const unlocked = info.level >= arena.minLevel;
+      const active = state.settings.boardTheme === arena.id;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `arena-card${active ? ' active' : ''}`;
+      card.innerHTML = `
+        <div class="arena-head">
+          <span class="arena-flag">${arena.flag}</span>
+          <span class="arena-mini">
+            <i style="background:${arena.colors[0]}"></i>
+            <i style="background:${arena.colors[1]}"></i>
+            <i style="background:${arena.colors[1]}"></i>
+            <i style="background:${arena.colors[0]}"></i>
+          </span>
+        </div>
+        <strong>${arena.city}</strong>
+        <span>${arena.desc}</span>
+        <span class="arena-status">${active ? '✓ Tanlangan' : unlocked ? 'Tanlash' : `Lv.${arena.minLevel} da ochiladi`}</span>
+      `;
+      card.addEventListener('click', () => {
+        global.ChessAudio.playClick();
+        if (!unlocked) {
+          showToast(`${arena.city} arenasi ${arena.minLevel}-darajada ochiladi`);
+          return;
+        }
+        state.settings.boardTheme = arena.id;
+        applySettings();
+        saveSettings();
+        renderArenasList();
+        showToast(`${arena.flag} ${arena.city} arenasi tanlandi!`);
+      });
+      frag.appendChild(card);
+    }
+    el.arenasList.innerHTML = '';
+    el.arenasList.appendChild(frag);
+  }
+
+  function switchLevelsTab(tab) {
+    state.levelsTab = tab;
+    if (el.levelsTabs) {
+      el.levelsTabs.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+    }
+    if (el.tabPanelLevels) el.tabPanelLevels.classList.toggle('hidden', tab !== 'levels');
+    if (el.tabPanelAchievements) el.tabPanelAchievements.classList.toggle('hidden', tab !== 'achievements');
+    if (el.tabPanelArenas) el.tabPanelArenas.classList.toggle('hidden', tab !== 'arenas');
+    if (tab === 'achievements') renderAchievementsList();
+    if (tab === 'arenas') renderArenasList();
+  }
+
   function renderLevelsModal() {
+    checkAndGrantAchievements();
     const info = getLevelInfo(state.profile.xp);
     el.lvlModalLevel.textContent = `Lv. ${info.level}`;
     el.lvlModalRank.textContent = info.title;
@@ -667,6 +922,9 @@
 
     el.levelsList.innerHTML = '';
     el.levelsList.appendChild(frag);
+    renderAchievementsList();
+    renderArenasList();
+    switchLevelsTab(state.levelsTab || 'levels');
   }
 
   function applyMatchRewards(status) {
@@ -688,6 +946,7 @@
         xpGain = table.winXp;
         state.profile.wins++;
         state.profile.streak++;
+        if (state.difficulty === 'master') state.profile.beatMaster = true;
         if (state.profile.streak > state.profile.bestStreak) {
           state.profile.bestStreak = state.profile.streak;
         }
@@ -698,6 +957,7 @@
         state.profile.streak = 0;
       }
     } else {
+      state.profile.pvpMatches = (state.profile.pvpMatches || 0) + 1;
       if (status.result === 'draw') {
         coinDelta = COIN_REWARDS.pvp.draw;
         xpGain = COIN_REWARDS.pvp.drawXp;
@@ -714,6 +974,7 @@
     const actualCoinDelta = state.profile.coins - oldCoins;
     state.profile.xp += xpGain;
     saveProfile();
+    checkAndGrantAchievements();
 
     const afterInfo = getLevelInfo(state.profile.xp);
     const reward = {
@@ -784,10 +1045,16 @@
       c.setAttribute('aria-checked', selected ? 'true' : 'false');
     });
     el.menuAiOptions.classList.toggle('hidden', state.menuMode !== 'ai');
+    if (el.menuPvpOptions) {
+      el.menuPvpOptions.classList.toggle('hidden', state.menuMode !== 'pvp');
+    }
 
-    el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((b) => {
-      b.classList.toggle('selected', b.dataset.difficulty === state.menuDifficulty);
-    });
+    if (el.menuBotGrid) renderBotPicker();
+    if (el.menuDiffGroup) {
+      el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.difficulty === state.menuDifficulty);
+      });
+    }
     el.menuColorGroup.querySelectorAll('.seg-btn').forEach((b) => {
       b.classList.toggle('selected', b.dataset.color === state.menuColorPref);
     });
@@ -799,13 +1066,13 @@
     if (!canResume || !el.btnMenuResumeMeta) return;
     const movesCount = Math.ceil(state.engine.history.length / 2);
     if (state.mode === 'ai') {
-      const lvl = state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1);
-      const col = state.humanColor === 'w' ? 'White' : 'Black';
-      el.btnMenuResumeMeta.textContent = `vs AI · ${lvl} (${col}) · Move ${movesCount}`;
+      const bot = getBotById(state.difficulty);
+      const col = state.humanColor === 'w' ? 'Oq' : 'Qora';
+      el.btnMenuResumeMeta.textContent = `vs ${bot.name} (${bot.elo}) · ${col} · Yurish ${movesCount}`;
     } else {
       const p1 = state.profile.registered ? state.profile.name : 'White';
       const p2 = state.opponent && state.opponent.name ? state.opponent.name : 'Black';
-      el.btnMenuResumeMeta.textContent = `${p1} vs ${p2} · Move ${movesCount}`;
+      el.btnMenuResumeMeta.textContent = `${p1} vs ${p2} · Yurish ${movesCount}`;
     }
   }
 
@@ -819,7 +1086,7 @@
         return false;
       }
       const validModes = ['ai', 'pvp'];
-      const validDiffs = ['easy', 'medium', 'hard'];
+      const validDiffs = ['beginner', 'easy', 'medium', 'hard', 'master'];
       const validColorPrefs = ['w', 'b', 'random'];
       const validColors = ['w', 'b'];
       if (
@@ -861,6 +1128,7 @@
       state.selected = null;
       state.legalForSelected = [];
       state.viewPly = null;
+      clearCoachHint();
       state.pendingPromotion = null;
       state.gameStarted = true;
       state.gameOver = false;
@@ -925,6 +1193,7 @@
     el.optHints.checked = state.settings.hints;
     el.optCoords.checked = state.settings.coords;
     el.optAnim.checked = state.settings.animations;
+    if (el.optEvalBar) el.optEvalBar.checked = state.settings.evalBar !== false;
     el.optAutoQueen.checked = state.settings.autoQueen;
 
     el.optBoardTheme.querySelectorAll('.theme-swatch').forEach((btn) => {
@@ -1093,6 +1362,7 @@
 
   function renderAll() {
     renderHeader();
+    renderEvalBar();
     renderBoard();
     renderPlayerBars();
     renderStatusPanel();
@@ -1100,10 +1370,78 @@
     renderActionButtons();
   }
 
+  function clearCoachHint() {
+    state.coachHint = null;
+    if (el.coachBanner) el.coachBanner.classList.add('hidden');
+  }
+
+  function explainMoveUz(move, engine) {
+    const pieceNames = { P: 'Piyoda', N: 'Ot', B: 'Fil', R: 'Ruh', Q: 'Farzin', K: 'Shoh' };
+    const pName = pieceNames[move.piece[1]] || 'Dona';
+    const targetSq = `${FILES[move.toC]}${8 - move.toR}`;
+    const sim = engine.clone();
+    const rec = sim.makeMove(move.fromR, move.fromC, move.toR, move.toC, move.promotion || null);
+    if (rec && rec.isCheckmate) return `${rec.san} — Mot qiluvchi hal qiluvchi zarba!`;
+    if (move.castle === 'K') return `O-O — Qisqa rokirovka qilib shohni himoyalang!`;
+    if (move.castle === 'Q') return `O-O-O — Uzun rokirovka qilib ruhni o‘yinga qo‘shing!`;
+    if (move.promotion) return `${rec ? rec.san : targetSq} — Piyodani farzinga aylantiring!`;
+    if (rec && rec.isCheck) return `${rec.san} — Shoh bering va bosimni oshiring!`;
+    if (move.captured) return `${rec ? rec.san : targetSq} — ${pieceNames[move.captured[1]] || 'donani'} urib oling!`;
+    return `${rec ? rec.san : `${pName} → ${targetSq}`} — ${pName}ni faolroq katakka olib chiqing.`;
+  }
+
+  function showCoachHint() {
+    if (!isHumanTurn()) {
+      showToast('Maslahat faqat sizning yurishingizda ishlaydi');
+      return;
+    }
+    if (!global.ChessAI || !global.ChessAI.analyzeBestMove) return;
+    const res = global.ChessAI.analyzeBestMove(state.engine, 900);
+    if (!res || !res.move) {
+      showToast('Yurish topilmadi');
+      return;
+    }
+    const m = res.move;
+    const text = explainMoveUz(m, state.engine);
+    state.coachHint = { fromR: m.fromR, fromC: m.fromC, toR: m.toR, toC: m.toC, text };
+    if (el.coachText) el.coachText.textContent = text;
+    if (el.coachBanner) el.coachBanner.classList.remove('hidden');
+    global.ChessAudio.playClick();
+    renderBoard();
+  }
+
+  function renderEvalBar() {
+    if (!el.evalBarWrap || !el.evalFillWhite || !el.evalScoreLabel) return;
+    const visible = state.settings.evalBar !== false;
+    el.evalBarWrap.classList.toggle('hidden', !visible);
+    if (!visible || !global.ChessAI || !global.ChessAI.evaluateBoard) return;
+
+    const snap = getDisplaySnapshot();
+    const isLive = isLiveView();
+    const status = isLive ? state.engine.getStatus() : null;
+    if (status && status.reason === 'checkmate') {
+      const whiteWon = status.winner === 'w';
+      el.evalFillWhite.style.width = whiteWon ? '100%' : '0%';
+      el.evalScoreLabel.textContent = whiteWon ? '1-0' : '0-1';
+      return;
+    }
+
+    const evalTarget = isLive ? state.engine : { board: snap.board, turn: snap.turn };
+    const rawCp = global.ChessAI.evaluateBoard(evalTarget);
+    // Convert from side-to-move perspective to White perspective
+    const whiteCp = evalTarget.turn === 'w' ? rawCp : -rawCp;
+    const pawns = whiteCp / 100;
+    const clamped = Math.max(-800, Math.min(800, whiteCp));
+    const pct = Math.round(50 + (clamped / 800) * 46);
+    el.evalFillWhite.style.width = `${pct}%`;
+    const sign = pawns > 0.05 ? '+' : '';
+    el.evalScoreLabel.textContent = `${sign}${pawns.toFixed(1)}`;
+  }
+
   function renderHeader() {
     if (state.mode === 'ai') {
-      const cap = state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1);
-      el.headerModePill.textContent = `vs AI · ${cap}`;
+      const bot = getBotById(state.difficulty);
+      el.headerModePill.textContent = `vs ${bot.name} · ${bot.elo}`;
     } else {
       el.headerModePill.textContent = 'Player vs Player';
     }
@@ -1181,6 +1519,10 @@
 
         if (lastMove && ((lastMove.fromR === r && lastMove.fromC === c) || (lastMove.toR === r && lastMove.toC === c))) {
           sq.classList.add('last-move');
+        }
+        if (isLive && state.coachHint) {
+          if (state.coachHint.fromR === r && state.coachHint.fromC === c) sq.classList.add('coach-from');
+          if (state.coachHint.toR === r && state.coachHint.toC === c) sq.classList.add('coach-to');
         }
         if (isLive && state.selected && state.selected.r === r && state.selected.c === c) {
           sq.classList.add('selected');
@@ -1273,32 +1615,39 @@
         (state.mode === 'ai' && !isAI) ||
         (state.mode === 'pvp' && isWhite)
       );
-      const showOpponentProfile = state.mode === 'pvp' && !isWhite && state.opponent && state.opponent.name;
+      const showOpponentProfile = (state.mode === 'pvp' && !isWhite) || (state.mode === 'ai' && isAI);
 
       if (showHumanProfile) {
         avatarEl.classList.add('has-photo');
         avatarEl.innerHTML = getAvatarSVG(state.profile.avatarId);
       } else if (showOpponentProfile) {
         avatarEl.classList.add('has-photo');
-        avatarEl.innerHTML = getAvatarSVG(state.opponent.avatarId);
+        if (state.mode === 'ai' && isAI) {
+          avatarEl.innerHTML = getAvatarSVG(getAIAvatarId(state.difficulty));
+        } else {
+          const oppAvatarId = (state.opponent && AVATARS.some((a) => a.id === state.opponent.avatarId))
+            ? state.opponent.avatarId
+            : pickDefaultOppAvatar();
+          avatarEl.innerHTML = getAvatarSVG(oppAvatarId);
+        }
       } else {
         avatarEl.classList.remove('has-photo');
         avatarEl.innerHTML = global.ChessPieces.getPieceSVG(color + 'K');
       }
 
       if (state.mode === 'ai') {
-        const lvl = state.difficulty.charAt(0).toUpperCase() + state.difficulty.slice(1);
+        const bot = getBotById(state.difficulty);
         const humanLabel = state.profile.registered
           ? `${state.profile.name} (@${state.profile.nickname})`
           : (isWhite ? 'White' : 'Black');
-        nameEl.textContent = isAI ? `Aurelia AI (${lvl})` : humanLabel;
-        badgeEl.textContent = isAI ? 'AI' : 'You';
+        nameEl.textContent = isAI ? `${bot.name} (${bot.elo})` : humanLabel;
+        badgeEl.textContent = isAI ? bot.label : 'Siz';
         badgeEl.classList.remove('hidden');
       } else {
         const p1Label = state.profile.registered
           ? `${state.profile.name} (@${state.profile.nickname})`
           : 'White Player';
-        const p2Label = (state.opponent && state.opponent.name) ? state.opponent.name : 'Black Player';
+        const p2Label = (state.opponent && state.opponent.name) ? state.opponent.name : '2-o‘yinchi';
         nameEl.textContent = isWhite ? p1Label : p2Label;
         badgeEl.textContent = isWhite ? 'White' : 'Black';
         badgeEl.classList.remove('hidden');
@@ -1543,6 +1892,7 @@
       state.selected = null;
       state.legalForSelected = [];
       state.viewPly = null;
+      clearCoachHint();
 
       // Play appropriate sound effect
       if (rec.isCheckmate) {
@@ -1952,13 +2302,14 @@
       const playerWon = state.mode === 'ai' && status.winner === state.humanColor;
       const aiWon = state.mode === 'ai' && status.winner !== state.humanColor;
 
+      const bot = getBotById(state.difficulty);
       el.victoryEyebrow.textContent = 'Checkmate';
       if (playerWon) {
-        el.victoryTitle.textContent = 'Victory!';
-        el.victorySubtitle.textContent = `Checkmate — you defeated Aurelia AI (${state.difficulty}).`;
+        el.victoryTitle.textContent = 'G‘alaba!';
+        el.victorySubtitle.textContent = `Shoh-mot! Siz ${bot.name} (${bot.elo}) ustidan g‘alaba qozondingiz.`;
       } else if (aiWon) {
-        el.victoryTitle.textContent = 'Defeat';
-        el.victorySubtitle.textContent = `Aurelia AI (${state.difficulty}) delivered checkmate.`;
+        el.victoryTitle.textContent = 'Mag‘lubiyat';
+        el.victorySubtitle.textContent = `${bot.name} (${bot.elo}) shoh-mot qildi. Yana urinib ko‘ring!`;
       } else {
         const winnerName = status.winner === 'w'
           ? (state.profile.registered ? state.profile.name : 'White')
@@ -2057,19 +2408,112 @@
         card.setAttribute('aria-checked', 'true');
         state.menuMode = card.dataset.mode;
         el.menuAiOptions.classList.toggle('hidden', state.menuMode !== 'ai');
+        if (el.menuPvpOptions) {
+          el.menuPvpOptions.classList.toggle('hidden', state.menuMode !== 'pvp');
+          if (state.menuMode === 'pvp') renderOpponentPreviewUI();
+        }
       });
     });
 
-    // Menu difficulty (only update menuDifficulty)
-    el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+    if (el.btnEditOpp) {
+      el.btnEditOpp.addEventListener('click', () => {
         global.ChessAudio.unlock();
         global.ChessAudio.playClick();
-        el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        state.menuDifficulty = btn.dataset.difficulty;
+        openPvpOpponentModal(false);
       });
+    }
+
+    // Menu difficulty (safe guard for legacy segmented control + new bot grid)
+    if (el.menuDiffGroup) {
+      el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          global.ChessAudio.unlock();
+          global.ChessAudio.playClick();
+          el.menuDiffGroup.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          state.menuDifficulty = btn.dataset.difficulty;
+        });
+      });
+    }
+
+    // Levels modal tabs (Darajalar / Yutuqlar / Arenalar)
+    if (el.levelsTabs) {
+      el.levelsTabs.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          global.ChessAudio.playClick();
+          switchLevelsTab(btn.dataset.tab);
+        });
+      });
+    }
+
+    // Coach Hint buttons
+    if (el.btnHint) el.btnHint.addEventListener('click', showCoachHint);
+    if (el.btnMHint) el.btnMHint.addEventListener('click', showCoachHint);
+    if (el.btnCoachClose) el.btnCoachClose.addEventListener('click', () => {
+      clearCoachHint();
+      renderBoard();
     });
+
+    if (el.optEvalBar) {
+      el.optEvalBar.addEventListener('change', () => {
+        state.settings.evalBar = el.optEvalBar.checked;
+        saveSettings();
+        renderEvalBar();
+      });
+    }
+
+    // Interactive Tactical Puzzles bindings
+    if (el.btnMenuPuzzles) {
+      el.btnMenuPuzzles.addEventListener('click', () => {
+        global.ChessAudio.unlock();
+        global.ChessAudio.playClick();
+        openPuzzleModal(state.puzzleIndex || 0);
+      });
+    }
+    const closePuzzle = () => {
+      global.ChessAudio.playClick();
+      if (el.puzzleModal) el.puzzleModal.classList.add('hidden');
+    };
+    if (el.btnClosePuzzle) el.btnClosePuzzle.addEventListener('click', closePuzzle);
+    if (el.puzzleModal) {
+      el.puzzleModal.addEventListener('click', (e) => {
+        if (e.target === el.puzzleModal) closePuzzle();
+      });
+    }
+    if (el.btnPuzzlePrev) el.btnPuzzlePrev.addEventListener('click', () => {
+      global.ChessAudio.playClick();
+      const total = (global.ChessPuzzles || []).length;
+      if (total > 0) loadPuzzle((state.puzzleIndex - 1 + total) % total);
+    });
+    if (el.btnPuzzleNext) el.btnPuzzleNext.addEventListener('click', () => {
+      global.ChessAudio.playClick();
+      const total = (global.ChessPuzzles || []).length;
+      if (total > 0) loadPuzzle((state.puzzleIndex + 1) % total);
+    });
+    if (el.btnPuzzleReset) el.btnPuzzleReset.addEventListener('click', () => {
+      global.ChessAudio.playClick();
+      loadPuzzle(state.puzzleIndex);
+    });
+    if (el.btnPuzzleHint) el.btnPuzzleHint.addEventListener('click', showPuzzleHint);
+
+    // PWA Install Prompt
+    global.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      state.deferredInstallPrompt = e;
+      if (el.btnInstallApp) el.btnInstallApp.classList.remove('hidden');
+    });
+    if (el.btnInstallApp) {
+      el.btnInstallApp.addEventListener('click', async () => {
+        if (!state.deferredInstallPrompt) return;
+        state.deferredInstallPrompt.prompt();
+        const choice = await state.deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          el.btnInstallApp.classList.add('hidden');
+          showToast('Ilova o‘rnatildi!');
+        }
+        state.deferredInstallPrompt = null;
+      });
+    }
 
     // Menu color (only update menuColorPref)
     el.menuColorGroup.querySelectorAll('.seg-btn').forEach((btn) => {
@@ -2086,7 +2530,7 @@
       global.ChessAudio.unlock();
       global.ChessAudio.playClick();
       if (state.menuMode === 'pvp') {
-        openPvpOpponentModal();
+        openPvpOpponentModal(true);
       } else {
         startNewGame();
       }
@@ -2327,6 +2771,10 @@
           el.pvpOppModal.classList.add('hidden');
           return;
         }
+        if (el.puzzleModal && !el.puzzleModal.classList.contains('hidden')) {
+          el.puzzleModal.classList.add('hidden');
+          return;
+        }
       }
       if (!el.gameScreen.classList.contains('active')) return;
       if (e.key === 'Escape') {
@@ -2336,6 +2784,8 @@
         } else {
           clearSelection();
         }
+      } else if (e.key.toLowerCase() === 'h' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        showCoachHint();
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         handleUndo();
@@ -2352,15 +2802,186 @@
     });
   }
 
+  // ==================== INTERACTIVE TACTICAL PUZZLES ====================
+  function openPuzzleModal(index = 0) {
+    const list = global.ChessPuzzles || [];
+    if (list.length === 0 || !el.puzzleModal) return;
+    loadPuzzle(index);
+    el.puzzleModal.classList.remove('hidden');
+  }
+
+  function loadPuzzle(index) {
+    const list = global.ChessPuzzles || [];
+    if (list.length === 0) return;
+    const safeIdx = ((index % list.length) + list.length) % list.length;
+    const p = list[safeIdx];
+    state.puzzleIndex = safeIdx;
+    state.puzzleEngine = new global.ChessEngine(p.fen);
+    state.puzzleSelected = null;
+    state.puzzleLegal = [];
+    state.puzzleHintMove = null;
+    state.puzzleSolvedCurrent = (state.profile.solvedPuzzles || []).includes(p.id);
+
+    if (el.puzzleBadge) el.puzzleBadge.textContent = p.category;
+    if (el.puzzleTitle) el.puzzleTitle.textContent = p.title;
+    if (el.puzzleCounter) el.puzzleCounter.textContent = `${safeIdx + 1} / ${list.length}`;
+    if (el.puzzleStars) el.puzzleStars.textContent = '★'.repeat(p.stars) + '☆'.repeat(3 - p.stars);
+    if (el.puzzleTurn) el.puzzleTurn.textContent = state.puzzleEngine.turn === 'w' ? 'Oq yuradi' : 'Qora yuradi';
+    if (el.puzzleSolvedPill) {
+      el.puzzleSolvedPill.textContent = `${(state.profile.solvedPuzzles || []).length}/${list.length} yechildi`;
+    }
+    if (el.puzzleFeedback) {
+      el.puzzleFeedback.className = 'puzzle-feedback';
+      el.puzzleFeedback.textContent = state.puzzleSolvedCurrent
+        ? '✓ Avval yechilgan — yana sinab ko‘rishingiz mumkin!'
+        : 'Eng yaxshi yurishni toping va mot qiling!';
+    }
+    renderPuzzleBoard();
+  }
+
+  function showPuzzleHint() {
+    const list = global.ChessPuzzles || [];
+    const p = list[state.puzzleIndex];
+    if (!p || !state.puzzleEngine) return;
+    const uci = p.solution[0];
+    const from = global.ChessConstants.algebraicToSq(uci.slice(0, 2));
+    const to = global.ChessConstants.algebraicToSq(uci.slice(2, 4));
+    state.puzzleHintMove = { fromR: from.r, fromC: from.c, toR: to.r, toC: to.c };
+    if (el.puzzleFeedback) {
+      el.puzzleFeedback.className = 'puzzle-feedback';
+      el.puzzleFeedback.textContent = `💡 ${p.hint}`;
+    }
+    global.ChessAudio.playClick();
+    renderPuzzleBoard();
+  }
+
+  function handlePuzzleSquareClick(r, c) {
+    const list = global.ChessPuzzles || [];
+    const p = list[state.puzzleIndex];
+    const eng = state.puzzleEngine;
+    if (!p || !eng || eng.getStatus().over) return;
+
+    if (state.puzzleSelected) {
+      const targetMove = state.puzzleLegal.find((m) => m.toR === r && m.toC === c);
+      if (targetMove) {
+        const expected = p.solution[0];
+        const moveUci = `${FILES[targetMove.fromC]}${8 - targetMove.fromR}${FILES[targetMove.toC]}${8 - targetMove.toR}${(targetMove.promotion || '').toLowerCase()}`;
+        if (moveUci === expected || moveUci.slice(0, 4) === expected.slice(0, 4)) {
+          eng.makeMove(targetMove.fromR, targetMove.fromC, targetMove.toR, targetMove.toC, targetMove.promotion || null);
+          state.puzzleSelected = null;
+          state.puzzleLegal = [];
+          state.puzzleHintMove = null;
+          global.ChessAudio.playCheckmate();
+          launchConfetti();
+
+          if (!Array.isArray(state.profile.solvedPuzzles)) state.profile.solvedPuzzles = [];
+          if (!state.profile.solvedPuzzles.includes(p.id)) {
+            state.profile.solvedPuzzles.push(p.id);
+            state.profile.coins += p.rewardCoins || 15;
+            state.profile.xp += p.rewardXp || 30;
+            saveProfile();
+            renderProfileUI();
+            checkAndGrantAchievements();
+            if (el.puzzleSolvedPill) {
+              el.puzzleSolvedPill.textContent = `${state.profile.solvedPuzzles.length}/${list.length} yechildi`;
+            }
+          }
+          if (el.puzzleFeedback) {
+            el.puzzleFeedback.className = 'puzzle-feedback ok';
+            el.puzzleFeedback.textContent = `🎉 Barakalla! ${p.explanation} (+${p.rewardCoins || 15} tanga)`;
+          }
+          renderPuzzleBoard();
+          return;
+        }
+        // Wrong move feedback
+        global.ChessAudio.playIllegal();
+        state.puzzleSelected = null;
+        state.puzzleLegal = [];
+        if (el.puzzleFeedback) {
+          el.puzzleFeedback.className = 'puzzle-feedback err';
+          el.puzzleFeedback.textContent = 'Bu eng yaxshi yurish emas. Yana urinib ko‘ring yoki «Yordam» tugmasini bosing!';
+        }
+        renderPuzzleBoard();
+        return;
+      }
+    }
+
+    const piece = eng.getPiece(r, c);
+    if (piece && piece[0] === eng.turn) {
+      state.puzzleSelected = { r, c };
+      state.puzzleLegal = eng.getLegalMovesFrom(r, c);
+      renderPuzzleBoard();
+    } else {
+      state.puzzleSelected = null;
+      state.puzzleLegal = [];
+      renderPuzzleBoard();
+    }
+  }
+
+  function renderPuzzleBoard() {
+    if (!el.puzzleBoard || !state.puzzleEngine) return;
+    const eng = state.puzzleEngine;
+    const flipped = eng.turn === 'b' && eng.history.length === 0;
+    const lastMove = eng.history[eng.history.length - 1] || null;
+    const legalMap = new Set(state.puzzleLegal.map((m) => `${m.toR},${m.toC}`));
+    const frag = document.createDocumentFragment();
+
+    for (let vr = 0; vr < 8; vr++) {
+      for (let vc = 0; vc < 8; vc++) {
+        const r = flipped ? 7 - vr : vr;
+        const c = flipped ? 7 - vc : vc;
+        const sq = document.createElement('div');
+        sq.className = `square ${(r + c) % 2 === 0 ? 'light' : 'dark'}`;
+        if (state.puzzleSelected && state.puzzleSelected.r === r && state.puzzleSelected.c === c) {
+          sq.classList.add('selected');
+        }
+        if (lastMove && ((lastMove.fromR === r && lastMove.fromC === c) || (lastMove.toR === r && lastMove.toC === c))) {
+          sq.classList.add('last-move');
+        }
+        if (state.puzzleHintMove) {
+          if (state.puzzleHintMove.fromR === r && state.puzzleHintMove.fromC === c) sq.classList.add('coach-from');
+          if (state.puzzleHintMove.toR === r && state.puzzleHintMove.toC === c) sq.classList.add('coach-to');
+        }
+        if (legalMap.has(`${r},${c}`)) {
+          const hint = document.createElement('span');
+          hint.className = `move-hint ${eng.getPiece(r, c) ? 'capture' : 'quiet'}`;
+          sq.appendChild(hint);
+        }
+        const code = eng.getPiece(r, c);
+        if (code) {
+          const pe = document.createElement('div');
+          pe.className = 'piece';
+          pe.innerHTML = global.ChessPieces.getPieceSVG(code);
+          sq.appendChild(pe);
+        }
+        sq.addEventListener('click', () => {
+          global.ChessAudio.unlock();
+          handlePuzzleSquareClick(r, c);
+        });
+        frag.appendChild(sq);
+      }
+    }
+    el.puzzleBoard.innerHTML = '';
+    el.puzzleBoard.appendChild(frag);
+  }
+
+  function registerServiceWorker() {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }
+
   function init() {
     global.ChessPieces.ensureDefs();
     cacheElements();
     applySettings();
     bindEvents();
+    renderBotPicker();
     renderProfileUI();
     loadSavedGame();
     updateResumeButton();
     renderAll();
+    registerServiceWorker();
 
     if (!state.profile.registered) {
       openAuthScreen(false);

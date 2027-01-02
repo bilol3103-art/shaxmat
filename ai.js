@@ -355,8 +355,23 @@
 
     const now = Date.now();
 
+    if (difficulty === 'beginner') {
+      // Very friendly beginner bot (Tim 600): depth 1, frequently picks suboptimal moves
+      const res = searchRoot(sim, 1, 0, now + 300, null);
+      if (!res || res.scoredMoves.length === 0) {
+        return legal[Math.floor(Math.random() * legal.length)];
+      }
+      const list = res.scoredMoves;
+      if (Math.random() < 0.65 && list.length > 3) {
+        const pool = list.slice(Math.min(1, list.length - 1), Math.min(8, list.length));
+        return pool[Math.floor(Math.random() * pool.length)].move;
+      }
+      const top = list.slice(0, Math.min(3, list.length));
+      return top[Math.floor(Math.random() * top.length)].move;
+    }
+
     if (difficulty === 'easy') {
-      // Friendly beginner level: depth 1, occasionally picks from top few moves
+      // Friendly casual level (Sardor 900): depth 1, occasionally picks from top few moves
       const res = searchRoot(sim, 1, 0, now + 400, null);
       if (!res || res.scoredMoves.length === 0) {
         return legal[Math.floor(Math.random() * legal.length)];
@@ -373,7 +388,7 @@
     }
 
     if (difficulty === 'medium') {
-      // Solid club level: depth 2 + quiescence(2), slight variety within 28cp
+      // Solid club level (Malika 1250): depth 2 + quiescence(2), slight variety within 28cp
       const res = searchRoot(sim, 2, 2, now + 900, null);
       if (!res || res.scoredMoves.length === 0) {
         return legal[0];
@@ -383,10 +398,11 @@
       return close[Math.floor(Math.random() * close.length)].move;
     }
 
-    // Hard: iterative deepening up to depth 3 (or depth 4 when few pieces remain)
+    const isMaster = difficulty === 'master';
+    // Hard (Rustam 1600) & Master (Amira GM 1950): iterative deepening
     const pieceCount = sim.board.flat().filter(Boolean).length;
-    const targetDepth = pieceCount <= 10 ? 4 : 3;
-    const deadline = now + 1350;
+    const targetDepth = isMaster ? (pieceCount <= 12 ? 4 : 3) : (pieceCount <= 10 ? 4 : 3);
+    const deadline = now + (isMaster ? 1850 : 1250);
     let bestMove = legal[0];
     let bestList = [];
 
@@ -403,10 +419,11 @@
       }
     }
 
-    // Tiny variety only among essentially equal best moves (within 5cp)
-    if (bestList.length > 1 && bestList[0].score < MATE_SCORE - 100) {
+    // Tiny variety only among essentially equal best moves
+    const tol = isMaster ? 0 : 8;
+    if (tol > 0 && bestList.length > 1 && bestList[0].score < MATE_SCORE - 100) {
       const bestScore = bestList[0].score;
-      const topEq = bestList.filter((x) => bestScore - x.score <= 5);
+      const topEq = bestList.filter((x) => bestScore - x.score <= tol);
       if (topEq.length > 1) {
         return topEq[Math.floor(Math.random() * topEq.length)].move;
       }
@@ -414,8 +431,29 @@
     return bestMove;
   }
 
+  // Coach / Hint analysis: returns { move, score } from side-to-move's perspective
+  function analyzeBestMove(engine, maxMs = 950) {
+    const sim = engine.clone();
+    const legal = sim.getLegalMoves(sim.turn);
+    if (legal.length === 0) return null;
+    if (legal.length === 1) {
+      return { move: legal[0], score: evaluateBoard(sim) };
+    }
+    const deadline = Date.now() + maxMs;
+    let best = { move: legal[0], score: 0 };
+    for (let d = 1; d <= 3; d++) {
+      const res = searchRoot(sim, d, d >= 3 ? 2 : 1, deadline, best.move);
+      if (!res || res.aborted || res.scoredMoves.length === 0) break;
+      best = res.scoredMoves[0];
+      if (best.score > MATE_SCORE - 100) break;
+    }
+    return best;
+  }
+
   global.ChessAI = {
     chooseBestMove,
-    evaluateBoard
+    evaluateBoard,
+    analyzeBestMove,
+    MATE_SCORE
   };
 })(window);

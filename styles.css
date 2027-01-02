@@ -2649,6 +2649,514 @@ button {
   margin-top: 10px;
 }
 
+.menu-pvp-options {
+  margin-top: 14px;
+  text-align: left;
+}
+
+.pvp-preview-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-inset);
+  border: 1px solid var(--gold-border);
+}
+
+/* ==================== 5 AI BOT PICKER ==================== */
+.bot-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.bot-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 7px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1.8px solid var(--border-subtle);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.bot-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold-border-strong);
+  background: var(--surface-hover);
+}
+
+.bot-card.selected {
+  border-color: var(--gold-300);
+  background: var(--gold-tint);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.22), 0 6px 14px rgba(168, 126, 22, 0.16);
+}
+
+.bot-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.8px solid rgba(168, 126, 22, 0.35);
+  background: #f5efe3;
+}
+
+.bot-card.selected .bot-avatar {
+  border-color: var(--gold-300);
+}
+
+.bot-avatar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bot-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bot-elo {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--gold-pill-text);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--gold-tint);
+  border: 1px solid var(--gold-border);
+}
+
+/* ==================== MENU 3-COL FOOTER & INSTALL BTN ==================== */
+.menu-footer-three {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.menu-footer-three .btn {
+  padding-inline: 8px;
+  font-size: 0.78rem;
+  gap: 5px;
+}
+
+.btn-install {
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+/* ==================== LIVE EVALUATION BAR ==================== */
+.eval-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 2px 0 4px;
+}
+
+.eval-track {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #23201c;
+  border: 1px solid var(--gold-border);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.eval-fill-white {
+  height: 100%;
+  background: linear-gradient(90deg, #fffdf8, #f2e8cf);
+  border-right: 2px solid var(--gold-300);
+  transition: width 0.35s cubic-bezier(0.22, 0.82, 0.25, 1);
+}
+
+.eval-score-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  min-width: 42px;
+  text-align: right;
+  color: var(--gold-text);
+}
+
+/* ==================== COACH HINT BANNER & HIGHLIGHT ==================== */
+.coach-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: var(--gold-tint);
+  border: 1px solid var(--gold-border-strong);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  animation: fadeIn 0.2s ease;
+}
+
+.coach-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+#coach-text {
+  flex: 1;
+  line-height: 1.3;
+}
+
+.coach-close {
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--text-secondary);
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+
+.coach-close:hover {
+  background: rgba(212, 175, 55, 0.18);
+  color: var(--text-primary);
+}
+
+.square.coach-from::after,
+.square.coach-to::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 6px;
+  border: 3px solid #f4c430;
+  box-shadow: 0 0 12px rgba(244, 196, 48, 0.75), inset 0 0 10px rgba(244, 196, 48, 0.35);
+  pointer-events: none;
+  z-index: 2;
+  animation: coachPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes coachPulse {
+  0%, 100% { opacity: 0.75; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.mobile-actions-4 {
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 6px !important;
+}
+
+.mobile-actions-4 .btn {
+  padding: 8px 4px !important;
+  font-size: 0.72rem !important;
+}
+
+/* ==================== MODAL TABS, ACHIEVEMENTS & ARENAS ==================== */
+.modal-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+}
+
+.tab-btn {
+  padding: 7px 6px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.tab-btn.active {
+  background: var(--gold-btn-bg);
+  color: var(--on-gold);
+  box-shadow: 0 2px 8px rgba(168, 126, 22, 0.28);
+}
+
+.reward-rules-grid-5 {
+  grid-template-columns: repeat(5, 1fr) !important;
+  gap: 4px !important;
+}
+
+.reward-rules-grid-5 .rr-cell {
+  padding: 6px 3px;
+  font-size: 0.68rem;
+}
+
+.ach-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.ach-row.unlocked {
+  border-color: var(--gold-border-strong);
+  background: var(--gold-tint);
+}
+
+.ach-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.ach-row.unlocked .ach-icon {
+  filter: none;
+  opacity: 1;
+  border-color: var(--gold-300);
+}
+
+.ach-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ach-info strong {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.ach-info span {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.ach-reward {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--gold-pill-text);
+  white-space: nowrap;
+}
+
+.arenas-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  max-height: 270px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.arena-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.8px solid var(--border-subtle);
+  text-align: left;
+  transition: transform 0.16s ease, border-color 0.18s ease;
+}
+
+.arena-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold-border-strong);
+}
+
+.arena-card.active {
+  border-color: var(--gold-300);
+  background: var(--gold-tint);
+}
+
+.arena-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.arena-flag {
+  font-size: 1.25rem;
+}
+
+.arena-mini {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--gold-border);
+}
+
+.arena-mini i {
+  display: block;
+}
+
+.arena-card strong {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.arena-card span {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.arena-status {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--gold-pill-text);
+  margin-top: 2px;
+}
+
+/* ==================== PUZZLE MODAL ==================== */
+.puzzle-card {
+  max-width: 470px;
+  max-height: 94dvh;
+  overflow-y: auto;
+  padding: 18px 18px 16px;
+}
+
+.puzzle-card .modal-header {
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.puzzle-title {
+  margin-top: 4px;
+  font-size: 1.28rem;
+}
+
+.puzzle-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.puzzle-stars {
+  color: #d4a017;
+  letter-spacing: 1px;
+}
+
+.puzzle-solved-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--gold-tint);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-pill-text);
+  font-size: 0.7rem;
+}
+
+.puzzle-board-wrap {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto 10px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 3px solid var(--gold-border-strong);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+.puzzle-board {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.puzzle-feedback {
+  text-align: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  margin-bottom: 10px;
+  line-height: 1.35;
+}
+
+.puzzle-feedback.ok {
+  border-color: #2f9e66;
+  background: rgba(47, 158, 102, 0.14);
+  color: #1f7a4d;
+}
+
+body.theme-dark .puzzle-feedback.ok {
+  color: #6ee7a8;
+}
+
+.puzzle-feedback.err {
+  border-color: rgba(201, 55, 68, 0.45);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.puzzle-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.puzzle-actions .btn {
+  padding: 9px 4px;
+  font-size: 0.74rem;
+}
+
+@media (max-width: 480px) {
+  .bot-grid {
+    gap: 4px;
+  }
+
+  .bot-card {
+    padding: 6px 2px 5px;
+  }
+
+  .bot-avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .bot-name {
+    font-size: 0.65rem;
+  }
+
+  .bot-elo {
+    font-size: 0.56rem;
+    padding: 1px 4px;
+  }
+
+  .reward-rules-grid-5 {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
+
 @media (max-width: 480px) {
   .auth-card {
     padding: 22px 16px 18px;
